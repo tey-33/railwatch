@@ -1,8 +1,10 @@
 // Shared map furniture: base layers, a basemap switcher, fullscreen, scale, place search
 // and a cursor readout. Uses the global Leaflet `L`.
 
-const EOX = '<a href="https://s2maps.eu">Sentinel-2 cloudless 2020</a> by EOX (modified Copernicus Sentinel data 2020)';
-const CARTO = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, © <a href="https://carto.com/attributions">CARTO</a>';
+const EOX = '<a href="https://s2maps.eu">Sentinel-2 cloudless 2023</a> by EOX (modified Copernicus Sentinel data 2023)';
+const EOXT = 'Terrain Light © <a href="https://maps.eox.at">EOX IT Services</a>, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+const EOXO = 'Labels © <a href="https://maps.eox.at">EOX IT Services</a>, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+const W = (layer, ext, opts = {}) => L.tileLayer('https://tiles.maps.eox.at/wmts/1.0.0/' + layer + '/default/g/{z}/{y}/{x}.' + ext, { maxZoom: 18, maxNativeZoom: 16, ...opts });
 
 export const MAP_OPTIONS = {
   zoomSnap: 0.25,
@@ -16,11 +18,11 @@ export const MAP_OPTIONS = {
 export function baseLayers() {
   return {
     sat: L.layerGroup([
-      L.tileLayer("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg", { maxZoom: 18, maxNativeZoom: 15, attribution: EOX }),
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png", { maxZoom: 18, subdomains: "abcd", opacity: 0.9, attribution: CARTO, pane: "labels" })
+      W('s2cloudless-2023_3857', 'jpg', { maxNativeZoom: 15, attribution: EOX }),
+      W('overlay_bright_3857', 'png', { attribution: EOXO, pane: 'labels' })
     ]),
-    light: L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", { maxZoom: 18, subdomains: "abcd", attribution: CARTO }),
-    dark: L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { maxZoom: 18, subdomains: "abcd", attribution: CARTO })
+    light: W('terrain-light_3857', 'jpg', { attribution: EOXT }),
+    dark: W('terrain-light_3857', 'jpg', { attribution: EOXT, className: 'tiles-dark' })
   };
 }
 

@@ -1,6 +1,6 @@
 import { fromUrl } from "https://cdn.jsdelivr.net/npm/geotiff@2.1.3/+esm";
 import {
-  PAIR_M, COH_MIN, resample, profile, median, gridFromLicsar, pairDates, pairDays, pickControls
+  PAIR_M, COH_MIN, MIN_DIFF_CM, resample, profile, median, gridFromLicsar, pairDates, pairDays, pickControls
 } from "./core.js";
 import { pickLang, makeT, fmtDate, fmtRange, applyStatic } from "./i18n.js";
 import { MAP_OPTIONS, decorate, search, readout } from "./mapkit.js";
@@ -274,14 +274,21 @@ function renderFlags() {
   flagLayer.clearLayers();
   for (const id in lineLayers) lineLayers[id].core.setStyle({ weight: id === state.line ? 4.5 : 3, opacity: id === state.line ? 1 : 0.75 });
   if (!prof) return;
+  const col = getComputedStyle(document.documentElement).getPropertyValue("--flag").trim() || "#b77d00";
   for (const c of prof.comps) {
-    if (c.controls === 3 && c.excess > 0) {
-      const seg = samples.slice(c.i, c.i + PAIR_M / 100 + 1).map(([x, y]) => [y, x]);
-      L.polyline(seg, { color: getComputedStyle(document.documentElement).getPropertyValue("--flag").trim() || "#b77d00", weight: 7, opacity: 0.95, lineCap: "round" })
-        .on("click", () => select(c.i))
-        .addTo(flagLayer);
-    }
+    if (c.flag !== 2) continue;
+    const seg = samples.slice(c.i, c.i + PAIR_M / 100 + 1).map(([x, y]) => [y, x]);
+    L.polyline(seg, { color: col, weight: 6, opacity: 0.7, lineCap: "round" }).on("click", () => select(c.i)).addTo(flagLayer);
   }
+  const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  prof.segments.forEach((g, k) => {
+    const seg = samples.slice(g.from, g.to + 1).map(([x, y]) => [y, x]);
+    L.polyline(seg, { color: "#1d2624", weight: 14, opacity: 0.6, lineCap: "round", interactive: false }).addTo(flagLayer);
+    L.polyline(seg, { color: col, weight: 9, opacity: 1, lineCap: "round" }).on("click", () => select(g.from + 2)).addTo(flagLayer);
+    const mid = seg[Math.floor(seg.length / 2)];
+    L.marker(mid, { icon: L.divIcon({ className: "seg-label", html: letters[k] || String(k + 1), iconSize: [22, 22] }), keyboard: false })
+      .on("click", () => select(g.from + 2)).addTo(flagLayer);
+  });
 }
 
 /* ------------------------------------------------------------- panel */
@@ -332,9 +339,10 @@ function renderPassLists() {
     const btn = passButton(id, extra, () => openPeriod("live", id, ctrls));
     const badge = document.createElement("span");
     if (s && s.threeControls) {
-      badge.className = s.exceededAllThree ? "badge flag" : "badge";
-      badge.textContent = s.exceededAllThree ? `⚑ ${s.exceededAllThree}` : "0";
-      badge.title = t("sum.exceeded");
+      const nSeg = s.segments || 0;
+      badge.className = nSeg ? "badge flag" : "badge";
+      badge.textContent = nSeg ? "⚑ " + nSeg : "0";
+      badge.title = t("sum.segTitle");
     } else if (k === 0) { badge.className = "badge new"; badge.textContent = "new"; }
     btn.appendChild(badge);
     box.appendChild(btn);
@@ -370,18 +378,37 @@ function renderSummary() {
   if (!prof || !current) { box.innerHTML = ""; return; }
   const s = prof.summary;
   const [a, b] = pairDates(current.id);
-  const flagged = s.exceededAllThree > 0;
-  const head = flagged ? t("sum.flag.some", { n: s.exceededAllThree, cm: s.maxExcess.toFixed(2) }) : t("sum.flag.none");
+  const segs = prof.segments;
+  const flagged = segs.length > 0;
+  const maxD = Number.isFinite(s.maxDiff) ? s.maxDiff.toFixed(2) : t("na");
+  let head;
+  if (!current.controlIds.length) head = t("status.noControls");
+  else if (segs.length) head = t("sum.seg.some", { n: segs.length });
+  else if (s.flagged) head = t("sum.seg.isolated", { n: s.flagged });
+  else head = t("sum.seg.none", { cm: maxD });
   const ctrl = current.controlIds.map((id) => { const [x, y] = pairDates(id); return fmtRange(x, y, lang); }).join("; ");
-  box.innerHTML = `
-    <p class="headline${flagged ? " flagged" : ""}"><strong>${fmtRange(a, b, lang)}</strong><br>${current.controlIds.length ? head : t("status.noControls")}</p>
-    <dl class="stats">
-      <div><dt>${t("sum.exceeded")}</dt><dd>${s.exceededAllThree} <small>${t("sum.of", { n: s.threeControls })}</small></dd></div>
-      <div><dt>${t("sum.coh")}</dt><dd>${s.cohBelowAll} <small>${t("sum.points")}</small></dd></div>
-      <div><dt>${t("sum.usable")}</dt><dd>${s.usable} <small>${t("sum.of", { n: s.samples })}</small></dd></div>
-      <div><dt>${t("sum.three")}</dt><dd>${s.threeControls} <small>${t("sum.of", { n: s.comparisons })}</small></dd></div>
-    </dl>
-    ${ctrl ? `<p class="ctrl">${t("sum.controls", { list: ctrl })}</p>` : ""}`;
+  const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const segList = segs.length
+    ? '<ul class="segs">' + segs.map((g, k) => '<li><button type="button" data-i="' + g.from + '"><span class="seg-id">' + (letters[k] || k + 1) + "</span>" +
+        t("sum.seg.item", { a: g.startKm.toFixed(1), b: g.endKm.toFixed(1), n: g.positions, cm: g.maxDiff.toFixed(2) }) + "</button></li>").join("") + "</ul>"
+    : "";
+  box.innerHTML =
+    '<p class="headline' + (flagged ? " flagged" : "") + '"><strong>' + fmtRange(a, b, lang) + "</strong><br>" + head + "</p>" + segList +
+    '<dl class="stats">' +
+    "<div><dt>" + t("sum.flagged") + "</dt><dd>" + s.flagged + " <small>" + t("sum.of", { n: s.threeControls }) + "</small></dd></div>" +
+    "<div><dt>" + t("sum.maxDiff") + "</dt><dd>" + maxD + " <small>" + t("unit.cmShort") + "</small></dd></div>" +
+    "<div><dt>" + t("sum.usable") + "</dt><dd>" + s.usable + " <small>" + t("sum.of", { n: s.samples }) + "</small></dd></div>" +
+    "<div><dt>" + t("sum.below") + "</dt><dd>" + s.belowThreshold + " <small>" + t("sum.positions") + "</small></dd></div>" +
+    "</dl>" +
+    '<p class="ctrl">' + t("sum.cohContext", { n: s.cohBelowAll }) + "</p>" +
+    (ctrl ? '<p class="ctrl">' + t("sum.controls", { list: ctrl }) + "</p>" : "") +
+    '<p class="ctrl caveat">' + t("sum.caveat") + "</p>";
+  box.querySelectorAll(".segs button").forEach((btn) => btn.addEventListener("click", () => {
+    const i = Number(btn.dataset.i);
+    select(i + 2);
+    const pts = samples.slice(i, i + 12).map(([x, y]) => [y, x]);
+    if (map && pts.length) map.flyToBounds(L.latLngBounds(pts).pad(1.5), { maxZoom: 14, duration: 0.8 });
+  }));
 }
 
 /* ------------------------------------------------------------- profile chart */
@@ -396,7 +423,7 @@ function drawProfile() {
   const m = { l: narrow ? 38 : 48, r: 8 };
   const panels = [
     { h: narrow ? 120 : 150, title: t("chart.los"), sub: t("chart.losSub") },
-    { h: narrow ? 95 : 115, title: t("chart.exc"), keys: [["b-hit", t("chart.key.hit")], ["b-weak", t("chart.key.weak")], ["b-in", t("chart.key.in")]] },
+    { h: narrow ? 110 : 130, title: t("chart.diff"), keys: [["b-hit", t("chart.key.hit")], ["b-weak", t("chart.key.weak")], ["b-in", t("chart.key.in")], ["p-ctrl-key", t("chart.key.ctrl")]] },
     { h: narrow ? 95 : 115, title: t("chart.coh"), keys: [["c-below", t("chart.key.below")], ["c-above", t("chart.key.above")]] }
   ];
   const headH = 42, gap = 24, axisH = 26;
@@ -458,16 +485,29 @@ function drawProfile() {
 
   const bw = Math.max(1, step - 0.6);
   const P2 = panels[1];
-  const ev = finite(prof.comps.map((c) => c.excess));
-  const y2 = scale(P2, Math.min(0, ...ev), Math.max(0.5, ...ev));
+  const dv = finite(prof.comps.map((c) => (c.diff === null ? null : Math.abs(c.diff))));
+  const cv2 = finite(prof.comps.map((c) => c.ctrlMax));
+  const y2 = scale(P2, 0, Math.max(MIN_DIFF_CM * 1.15, ...dv, ...cv2));
+  P2.lo = 0;
   frame(P2, y2);
-  for (const c of prof.comps) {
-    if (c.excess === null) continue;
-    const cx = x((c.i * 100 + PAIR_M / 2) / 1000);
-    const cls = c.excess > 0 ? (c.controls === 3 ? "b-hit" : "b-weak") : "b-in";
-    const ya = y2(Math.max(0, c.excess)), yb = y2(Math.min(0, c.excess));
-    svgEl("rect", { x: cx - bw / 2, y: ya, width: bw, height: Math.max(0.8, yb - ya), class: cls }, svg);
+  // Inspection proposals are shaded across all three panels.
+  const bottom = panels[2].y0 + panels[2].h;
+  for (const g of prof.segments) {
+    const xa = x((g.from * 100) / 1000), xb = x((g.to * 100) / 1000);
+    svgEl("rect", { x: xa, y: P1.y0 - 4, width: Math.max(2, xb - xa), height: bottom - P1.y0 + 4, class: "p-seg" }, svg);
   }
+  let cpath = "";
+  for (const c of prof.comps) {
+    if (c.diff === null) continue;
+    const cx = x((c.i * 100 + PAIR_M / 2) / 1000);
+    const cls = c.flag === 2 ? "b-hit" : c.flag === 1 ? "b-weak" : "b-in";
+    const ya = y2(Math.abs(c.diff)), yb = y2(0);
+    svgEl("rect", { x: cx - bw / 2, y: ya, width: bw, height: Math.max(0.8, yb - ya), class: cls }, svg);
+    if (c.ctrlMax !== null) cpath += "M" + (cx - step / 2).toFixed(1) + " " + y2(c.ctrlMax).toFixed(1) + "h" + step.toFixed(1);
+  }
+  svgEl("path", { d: cpath, class: "p-ctrl" }, svg);
+  svgEl("line", { x1: m.l, x2: W - m.r, y1: y2(MIN_DIFF_CM), y2: y2(MIN_DIFF_CM), class: "p-thr" }, svg);
+  svgEl("text", { x: W - m.r - 4, y: y2(MIN_DIFF_CM) - 4, "text-anchor": "end", class: "p-thr-label" }, svg).textContent = t("chart.thr");
 
   const P3 = panels[2];
   const cvals = finite(prof.cohHist.map((c) => c.min));
@@ -508,12 +548,15 @@ function select(i, fromUser = true) {
   }
   const c = prof.comps[i] || null, h = prof.cohHist[i];
   let v, flagged = false;
+  const inSeg = prof.segments.find((g) => i >= g.from && i <= g.to);
   if (!c || c.diff === null) v = t("pt.v.noPhase");
   else if (c.controls === 0) v = t("pt.v.noCtrl");
-  else if (c.excess > 0 && c.controls === 3) { v = t("pt.v.hit", { cm: c.excess.toFixed(2) }); flagged = true; }
-  else if (c.excess > 0) v = t("pt.v.weak", { n: c.controls, cm: c.excess.toFixed(2) });
+  else if (c.flag === 2) { v = t("pt.v.hit", { d: Math.abs(c.diff).toFixed(2), cm: c.excess.toFixed(2) }); flagged = true; }
+  else if (c.flag === 1 && c.controls === 3) v = t("pt.v.small", { d: Math.abs(c.diff).toFixed(2), cm: c.excess.toFixed(2) });
+  else if (c.flag === 1) v = t("pt.v.weak", { n: c.controls, cm: c.excess.toFixed(2) });
   else v = t("pt.v.in");
-  if (h && h.n === 3 && h.min > 0) { v += " " + t("pt.v.coh"); flagged = true; }
+  if (inSeg) v += " " + t("pt.v.seg", { a: inSeg.startKm.toFixed(1), b: inSeg.endKm.toFixed(1) });
+  if (h && h.n === 3 && h.min > 0) v += " " + t("pt.v.coh");
   $("#point").innerHTML = `
     <h3>${t("pt.title", { km: km.toFixed(1), ref: line.ref })}</h3>
     <dl>
@@ -824,12 +867,14 @@ async function boot() {
   document.querySelectorAll("#src-tabs button").forEach((b) => b.addEventListener("click", () => setSrc(b.dataset.src)));
   document.querySelectorAll("#view button").forEach((b) => b.addEventListener("click", () => { state.view = b.dataset.view; renderOverlay(); renderLegend(); }));
   $("#arch-go").addEventListener("click", archiveGo);
-  $("#case-open").addEventListener("click", async () => {
+  const openCase = async () => {
     if (!SITE || SITE.id !== "gr-thessaly-larissa") await selectSite("gr-thessaly-larissa");
     setSrc("case");
     $("#monitor").scrollIntoView();
     openPeriod("archive", CASE[0].id, CASE[0].controls);
-  });
+  };
+  $("#case-open").addEventListener("click", openCase);
+  $("#case-open-2").addEventListener("click", openCase);
 
   const fromHash = (location.hash.match(/site=([\w-]+)/) || [])[1];
   const first = INDEX.sites.find((s) => s.id === fromHash) || INDEX.sites.find((s) => s.featured) || INDEX.sites[0];

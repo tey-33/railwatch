@@ -63,7 +63,7 @@ for (const id of fs.readdirSync(SITES).filter((d) => fs.existsSync(path.join(SIT
     center: site.center, aoi: site.aoi, track: site.track, direction: site.direction,
     lines: site.lines.length, lengthKm: +site.lines.reduce((a, l) => a + l.lengthKm, 0).toFixed(1),
     pairs: ids.length, latest: last || null,
-    flagged: sums.reduce((a, s) => a + (s.exceededAllThree || 0), 0),
+    flagged: sums.reduce((a, s) => a + (s.segments || 0), 0),
     controls: sums.length ? Math.min(...sums.map((s) => (s.controls || []).length)) : 0,
     status: inFlight ? "processing" : ids.length ? "ready" : "queued",
     archive: !!site.archive, featured: !!site.featured, created: site.created

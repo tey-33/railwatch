@@ -1,5 +1,11 @@
 // RailWatch measurement rules, shared by the website and the data build.
-// Frozen rule from the research handoff (27 Nov 2026):
+// Rule from the research handoff (27 Nov 2026), with the recommendations of the
+// Larissa historical replay (oleksastepaniuk/RailWatch, docs/research):
+//   * a 500 m comparison is flagged only if |difference| >= 1 cm AND it exceeds
+//     the largest difference in all three same-duration controls;
+//   * an inspection proposal needs at least 3 consecutive flagged positions;
+//   * coherence is reported as measurement-quality context, not as an alarm.
+// Base rule:
 //   * sample the railway every 100 m;
 //   * compare line-of-sight (LOS) displacement at points 500 m apart;
 //   * require coherence >= 0.30 at both endpoints for displacement;
@@ -11,6 +17,8 @@ export const COH_MIN = 0.3;
 export const STEP_M = 100;
 export const PAIR_M = 500;
 export const PAIR_N = PAIR_M / STEP_M;
+export const MIN_DIFF_CM = 1; // candidate threshold from the Larissa replay
+export const MIN_RUN = 3; // consecutive flagged positions for an inspection proposal
 export const WAVELENGTH_CM = 5.5465763;
 export const RAD_TO_CM = -WAVELENGTH_CM / (4 * Math.PI); // positive = toward the satellite
 
@@ -78,13 +86,33 @@ export function profile(pts, event, controls) {
     const j = i + PAIR_N;
     const e = los[i] - los[j];
     const cds = ctrl.map((c) => Math.abs(c.u[i] - c.u[j])).filter(Number.isFinite);
-    comps.push({
-      i,
-      diff: round(e, 2),
-      controls: cds.length,
-      excess: Number.isFinite(e) && cds.length ? round(Math.abs(e) - Math.max(...cds), 2) : null
-    });
+    const ctrlMax = cds.length ? Math.max(...cds) : NaN;
+    const excess = Number.isFinite(e) && cds.length ? Math.abs(e) - ctrlMax : NaN;
+    // flag: 2 = proposal-grade (>= 1 cm, above all three controls); 1 = above controls but below 1 cm
+    // or fewer than three controls; 0 = within the usual range; null = not measurable.
+    let flag = null;
+    if (Number.isFinite(excess)) flag = excess > 0 ? (cds.length === 3 && Math.abs(e) >= MIN_DIFF_CM ? 2 : 1) : 0;
+    comps.push({ i, diff: round(e, 2), controls: cds.length, ctrlMax: round(ctrlMax, 2), excess: round(excess, 2), flag });
   }
+
+  // Inspection proposals: runs of >= MIN_RUN consecutive proposal-grade comparisons.
+  const segments = [];
+  let run = [];
+  const close = () => {
+    if (run.length >= MIN_RUN) {
+      const a = run[0], b = run[run.length - 1];
+      segments.push({
+        from: a.i, to: b.i + PAIR_N,
+        startKm: +((a.i * STEP_M - 50) / 1000).toFixed(2),
+        endKm: +(((b.i + PAIR_N) * STEP_M + 50) / 1000).toFixed(2),
+        positions: run.length,
+        maxDiff: round(Math.max(...run.map((c) => Math.abs(c.diff))), 2)
+      });
+    }
+    run = [];
+  };
+  for (const c of comps) { if (c.flag === 2) run.push(c); else close(); }
+  close();
 
   const cohHist = coh.map((v, i) => {
     const h = ctrl.map((c) => c.cc[i]).filter(Number.isFinite);
@@ -98,6 +126,7 @@ export function profile(pts, event, controls) {
     coh: coh.map((v) => round(v, 3)),
     comps,
     cohHist,
+    segments,
     summary: {
       samples: pts.length,
       usable,
@@ -107,7 +136,11 @@ export function profile(pts, event, controls) {
       exceededAllThree: comps.filter((c) => c.controls === 3 && c.excess > 0).length,
       cohBelowAll: cohHist.filter((c) => c.n === 3 && c.min > 0).length,
       cohBelowAllNoLos: cohHist.filter((c, i) => c.n === 3 && c.min > 0 && !Number.isFinite(los[i])).length,
-      maxExcess: round(Math.max(-Infinity, ...comps.filter((c) => c.controls === 3 && c.excess !== null).map((c) => c.excess)), 2)
+      maxExcess: round(Math.max(-Infinity, ...comps.filter((c) => c.controls === 3 && c.excess !== null).map((c) => c.excess)), 2),
+      maxDiff: round(Math.max(-Infinity, ...comps.filter((c) => c.diff !== null).map((c) => Math.abs(c.diff))), 2),
+      flagged: comps.filter((c) => c.flag === 2).length,
+      belowThreshold: comps.filter((c) => c.flag === 1).length,
+      segments: segments.length
     }
   };
 }
