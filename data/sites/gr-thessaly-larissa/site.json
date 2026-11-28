@@ -12598,6 +12598,5 @@
   "source": "COMET LiCSAR",
   "frame": "102A_04971_141314",
   "catalog": "data/archive/catalog.json"
- },
- "paused": true
+ }
 }

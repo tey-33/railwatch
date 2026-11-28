@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-28T12:01:00.821Z",
+ "updated": "2026-11-28T12:08:41.592Z",
  "credits": {
   "month": "2026-11",
   "spent": 102,
@@ -59,11 +59,11 @@
    "direction": "ascending",
    "lines": 3,
    "lengthKm": 269.3,
-   "pairs": 0,
-   "latest": null,
+   "pairs": 16,
+   "latest": "20261121_20261127",
    "flagged": 0,
-   "controls": 0,
-   "status": "queued",
+   "controls": 3,
+   "status": "ready",
    "archive": true,
    "featured": true,
    "created": "2026-11-28T10:00:00+00:00"
