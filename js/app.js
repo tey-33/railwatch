@@ -589,7 +589,7 @@ function setLang(l) {
 /* ------------------------------------------------------------- world map */
 const FORM = "https://docs.google.com/forms/d/e/1FAIpQLScn2-QOCRxxPL52f_foMIBzPJe6o8LqKs5l6Llh0-YjZm3ENQ/formResponse";
 const FORM_FIELDS = { lat: "entry.859165809", lon: "entry.926252901", line: "entry.92403028", lang: "entry.424013341" };
-const OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
+const OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
 let wmap, wsites, pickMode = false, pickLayer, candidate = null;
 
 function pendingLocal() {
@@ -674,13 +674,19 @@ function setPick(on) {
 }
 
 async function overpass(q) {
-  for (const url of OVERPASS) {
-    try {
-      const r = await fetch(url, { method: "POST", body: new URLSearchParams({ data: q }) });
-      if (r.ok) return await r.json();
-    } catch { /* try next mirror */ }
+  // Ask all mirrors at once and take the first good answer; give up after 15 s.
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15000);
+  try {
+    return await Promise.any(OVERPASS.map(async (url) => {
+      const r = await fetch(url, { method: "POST", body: new URLSearchParams({ data: q }), signal: ctrl.signal });
+      if (!r.ok) throw new Error(String(r.status));
+      return r.json();
+    }));
+  } finally {
+    clearTimeout(timer);
+    ctrl.abort();
   }
-  throw new Error("overpass");
 }
 
 function distM(p, a, b) {
@@ -720,7 +726,16 @@ async function pickAt(ll) {
       <p class="fine">${t("world.note")}</p>`;
     $("#send-req").addEventListener("click", sendRequest);
   } catch {
-    hint.textContent = t("world.osmError");
+    // OpenStreetMap is busy: let the person send the point anyway; the pipeline finds the track.
+    candidate = { lat: +ll.lat.toFixed(5), lon: +ll.lng.toFixed(5), line: "" };
+    L.circleMarker(ll, { radius: 7, color: "#fff", weight: 2, fillColor: "#1f5ad1", fillOpacity: 1 }).addTo(pickLayer);
+    hint.hidden = true;
+    const panel = $("#add-panel");
+    panel.hidden = false;
+    panel.innerHTML = `<p class="add-title">${t("world.osmBusy")}</p>
+      <p class="fine">${candidate.lat.toFixed(4)}, ${candidate.lon.toFixed(4)}</p>
+      <button type="button" class="btn" id="send-req">${t("world.send")}</button>`;
+    $("#send-req").addEventListener("click", sendRequest);
   }
 }
 
