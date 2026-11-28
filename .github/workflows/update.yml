@@ -74,6 +74,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if python -c "import json,sys; s=json.load(open('data/state.json')); sys.exit(0 if s.get('jobs') else 1)"; then
-            sleep 540
+            sleep 180
             gh workflow run update.yml -R ${{ github.repository }} -f command=run
           fi

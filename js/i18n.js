@@ -514,6 +514,9 @@ Object.assign(STRINGS.uk, {
   "vision.road.4.p": "Дати бригадам записувати, що вони знайшли на кожній запропонованій ділянці, з координатами Galileo, щоб кожен огляд уточнював поріг."
 });
 
+Object.assign(STRINGS.en, { "status.noControls": "Earlier periods of the same length are still being processed or are not available yet. For now you see the motion in this period; the comparison with its usual range appears as soon as they are ready." });
+Object.assign(STRINGS.uk, { "status.noControls": "Попередні періоди такої ж тривалості ще обробляються або поки недоступні. Зараз видно лише рух за цей період; порівняння зі звичним діапазоном з'явиться, щойно вони будуть готові." });
+
 const MONTHS = {
   en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
   uk: ["січ", "лют", "бер", "квіт", "трав", "черв", "лип", "серп", "вер", "жовт", "лист", "груд"]

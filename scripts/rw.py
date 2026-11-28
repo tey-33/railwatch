@@ -286,7 +286,18 @@ def choose_bursts(line, aoi):
     best = None
     for (orbit, direction, pol), g in groups.items():
         cover = {k: sum(point_in_poly(p, poly) for p in pts) for k, poly in g["bursts"].items()}
-        chosen = sorted([k for k, c in cover.items() if c > 0], key=lambda k: -cover[k])[:MAX_BURSTS]
+        # Greedy set cover: keep adding the burst that covers the most still-uncovered
+        # railway points, so a line is processed with as few bursts as possible.
+        left = set(range(len(pts)))
+        inside = {k: {i for i, p in enumerate(pts) if point_in_poly(p, poly)} for k, poly in g["bursts"].items()}
+        chosen = []
+        while left and len(chosen) < MAX_BURSTS:
+            k = max(sorted(inside), key=lambda k: (len(inside[k] & left), len(inside[k])))
+            gain = inside[k] & left
+            if not gain:
+                break
+            chosen.append(k)
+            left -= gain
         covered = sum(any(point_in_poly(p, g["bursts"][k]) for k in chosen) for p in pts)
         score = (covered / max(1, len(pts)), len(g["dates"]), max(g["dates"]))
         if best is None or score > best[0]:
@@ -432,11 +443,39 @@ def credits_left(state):
     return MONTHLY_BUDGET - c.get("spent", 0) - c.get("reserved", 0)
 
 
+def site_entries(jobs, sid):
+    """Jobs in flight for a site, as a list (older state stored a single dict)."""
+    e = jobs.get(sid)
+    if e is None:
+        return []
+    return e if isinstance(e, list) else [e]
+
+
+def submit(con, site, pairs, tag):
+    sid = site["id"]
+    entry = {"pairs": [list(p) for p in pairs], "jobs": {}, "submitted": now_iso(),
+             "cost": len(pairs) * len(site["bursts"]) * CREDITS_PER_BURST_PAIR, "tag": tag}
+    for b, swath in site["bursts"]:
+        title = f"railwatch {sid} {b} {swath} {pairs[0][0]}..{pairs[-1][1]}"
+        cube = con.datacube_from_process(
+            "sentinel1_sar_interferogram", namespace=NAMESPACE,
+            InSAR_pairs=entry["pairs"], burst_id=b, sub_swath=swath, polarization=site["pol"],
+            n_az_looks=1, n_rg_looks=4, coherence_window_az=2, coherence_window_rg=10,
+        )
+        job = retry(lambda: cube.create_job(title=title))
+        time.sleep(2)
+        retry(job.start_job)
+        entry["jobs"][f"{b}_{swath}"] = job.job_id
+        log("submitted", sid, tag, b, swath, job.job_id, len(pairs), "pairs")
+        time.sleep(3)
+    return entry
+
+
 def schedule(con, state):
     jobs = state.setdefault("jobs", {})
     for site in all_sites():
         sid = site["id"]
-        if sid in jobs or site.get("paused"):
+        if site_entries(jobs, sid) or site.get("paused"):
             continue
         cat = load(site_dir(sid) / "catalog.json", {"pairs": []})
         have = {p["id"] for p in cat["pairs"]}
@@ -455,21 +494,12 @@ def schedule(con, state):
             site.setdefault("notes", {})["budget"] = month_key()
             save(site_dir(sid) / "site.json", site)
             continue
-        entry = {"pairs": [list(p) for p in pairs], "jobs": {}, "submitted": now_iso(), "cost": cost}
-        for b, swath in site["bursts"]:
-            title = f"railwatch {sid} {b} {swath} {pairs[0][0]}..{pairs[-1][1]}"
-            cube = con.datacube_from_process(
-                "sentinel1_sar_interferogram", namespace=NAMESPACE,
-                InSAR_pairs=entry["pairs"], burst_id=b, sub_swath=swath, polarization=site["pol"],
-                n_az_looks=1, n_rg_looks=4, coherence_window_az=2, coherence_window_rg=10,
-            )
-            job = retry(lambda: cube.create_job(title=title))
-            time.sleep(3)
-            retry(job.start_job)
-            entry["jobs"][f"{b}_{swath}"] = job.job_id
-            log("submitted", sid, b, swath, job.job_id, len(pairs), "pairs")
-            time.sleep(5)
-        jobs[sid] = entry
+        # The newest pair goes first so the site shows current motion within minutes;
+        # older pairs (the controls) follow in a second batch that CDSE queues behind it.
+        entries = [submit(con, site, pairs[-1:], "latest")]
+        if len(pairs) > 1:
+            entries.append(submit(con, site, pairs[:-1], "history"))
+        jobs[sid] = entries
         state["credits"]["reserved"] = state["credits"].get("reserved", 0) + cost
         save(STATE, state)
 
@@ -544,10 +574,9 @@ def write_pair(site, pid, U, C):
 
 def collect(con, state, raw_dir=None):
     jobs = state.setdefault("jobs", {})
-    for sid, entry in list(jobs.items()):
-        site = load(site_dir(sid) / "site.json", None)
+    for sid, entry, site in [(sid, e, load(site_dir(sid) / "site.json", None)) for sid in list(jobs) for e in site_entries(jobs, sid)]:
         if site is None:
-            jobs.pop(sid)
+            jobs.pop(sid, None)
             continue
         status = {}
         for k, jid in entry["jobs"].items():
@@ -561,7 +590,7 @@ def collect(con, state, raw_dir=None):
             continue
         spent = 0
         with tempfile.TemporaryDirectory() as tmp:
-            base = Path(raw_dir) / sid if raw_dir else Path(tmp)
+            base = Path(raw_dir) / sid / entry.get("tag", "all") if raw_dir else Path(tmp)
             dirs = {}
             for k, jid in entry["jobs"].items():
                 job = con.job(jid)
@@ -602,7 +631,11 @@ def collect(con, state, raw_dir=None):
         credits_left(state)
         c["reserved"] = max(0, c.get("reserved", 0) - entry.get("cost", 0))
         c["spent"] = c.get("spent", 0) + (spent or entry.get("cost", 0))
-        jobs.pop(sid)
+        rest = [e for e in site_entries(jobs, sid) if e is not entry]
+        if rest:
+            jobs[sid] = rest
+        else:
+            jobs.pop(sid, None)
         save(STATE, state)
 
 
