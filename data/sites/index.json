@@ -1,0 +1,41 @@
+{
+ "updated": "2026-11-28T10:52:15.288Z",
+ "credits": null,
+ "sites": [
+  {
+   "id": "gr-thessaly-larissa",
+   "name": {
+    "en": "Larissa railways, Thessaly",
+    "uk": "Залізниці Лариси, Фессалія"
+   },
+   "place": {
+    "en": "Thessaly, Greece",
+    "uk": "Фессалія, Греція"
+   },
+   "country": "GR",
+   "center": [
+    22.42,
+    39.64
+   ],
+   "aoi": {
+    "w": 21.66,
+    "e": 22.88,
+    "s": 39.1,
+    "n": 40.12
+   },
+   "track": 102,
+   "direction": "ascending",
+   "lines": 3,
+   "lengthKm": 269.3,
+   "pairs": 0,
+   "latest": null,
+   "flagged": 0,
+   "controls": 0,
+   "status": "queued",
+   "archive": true,
+   "featured": true,
+   "created": "2026-11-28T10:00:00+00:00"
+  }
+ ],
+ "requests": []
+}

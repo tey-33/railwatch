@@ -21,6 +21,7 @@
     RailWatch
   </a>
   <nav class="nav" aria-label="Sections">
+    <a href="#world" data-i18n="nav.world">World</a>
     <a href="#monitor" data-i18n="nav.monitor">Monitor</a>
     <a href="#how" data-i18n="nav.how">How it works</a>
     <a href="#case" data-i18n="nav.case">Thessaly 2021</a>
@@ -34,10 +35,35 @@
 
 <main id="main">
 
-<section class="intro" id="monitor">
+<section class="intro">
   <div class="intro-text">
-    <h1 data-i18n="hero.title">Thessaly's railways, seen from space</h1>
+    <h1 data-i18n="hero.title">Railways seen from space</h1>
     <p class="lede" data-i18n="hero.lede"></p>
+  </div>
+</section>
+
+<section class="world" id="world" aria-labelledby="world-title">
+  <div class="world-grid">
+    <div class="world-map-wrap">
+      <div id="world-map" class="map" role="region" aria-label="World map of monitored railways"></div>
+      <div class="add-hint" id="add-hint" hidden></div>
+    </div>
+    <aside class="world-side">
+      <div class="world-head">
+        <h2 id="world-title" data-i18n="world.title">Monitored railways</h2>
+        <button type="button" class="btn" id="add-btn" data-i18n="world.add">Add a railway</button>
+      </div>
+      <div class="add-panel" id="add-panel" hidden></div>
+      <ul class="site-list" id="site-list"></ul>
+      <p class="fine" id="credits"></p>
+    </aside>
+  </div>
+</section>
+
+<section class="site-head" id="monitor">
+  <div>
+    <p class="kicker" id="site-place"></p>
+    <h2 id="site-name"></h2>
   </div>
   <div class="latest" id="latest">
     <span class="pulse" aria-hidden="true"></span>

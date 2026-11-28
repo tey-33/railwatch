@@ -1,6 +1,6 @@
 import { fromUrl } from "https://cdn.jsdelivr.net/npm/geotiff@2.1.3/+esm";
 import {
-  AOI, PAIR_M, COH_MIN, resample, profile, median, gridFromLicsar, pairDates, pairDays, pickControls
+  PAIR_M, COH_MIN, resample, profile, median, gridFromLicsar, pairDates, pairDays, pickControls
 } from "./core.js";
 import { pickLang, makeT, fmtDate, fmtRange, applyStatic } from "./i18n.js";
 
@@ -38,6 +38,8 @@ const RESEARCH = [
 
 const state = { line: "e85", src: "live", view: "los", pair: null, controls: [], idx: null };
 let LINES = [], LIVE = { pairs: [], summaries: {} }, ARCHIVE = { base: "", pairs: [] };
+let AOI = null, SITE = null, INDEX = { sites: [], requests: [] };
+const nameOf = (x) => (x && typeof x === "object" ? x[lang] || x.en : x || "");
 let current = null; // { event grid, controls grids, label, source }
 let prof = null, samples = null;
 
@@ -60,11 +62,11 @@ async function readTif(url) {
 }
 
 async function loadGrid(source, id, onFile) {
-  const key = source + ":" + id;
+  const key = SITE.id + ":" + source + ":" + id;
   if (gridCache.has(key)) return gridCache.get(key);
   let grid;
   if (source === "live") {
-    const base = `data/live/${id}/`;
+    const base = `data/sites/${SITE.id}/pairs/${id}/`;
     const los = await readTif(base + "los.tif"); onFile();
     const coh = await readTif(base + "coh.tif"); onFile();
     const n = los.data.length, L = new Float32Array(n), C = new Float32Array(n);
@@ -145,29 +147,41 @@ function initMap() {
   }).addTo(map);
   map.on("click", () => map.scrollWheelZoom.enable());
   map.getContainer().addEventListener("mouseleave", () => map.scrollWheelZoom.disable());
-  map.fitBounds([[AOI.s, AOI.w], [AOI.n, AOI.e]]);
   // The panel beside the map grows as content loads; keep Leaflet's size in step.
   let touched = false;
   map.on("dragstart", () => (touched = true));
   map.getContainer().addEventListener("pointerdown", () => (touched = true));
   new ResizeObserver(() => {
     map.invalidateSize();
-    if (!touched) map.fitBounds([[AOI.s, AOI.w], [AOI.n, AOI.e]]);
+    if (!touched && AOI) map.fitBounds([[AOI.s, AOI.w], [AOI.n, AOI.e]]);
   }).observe(document.querySelector(".map-wrap"));
-  overlay = L.imageOverlay("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", [[AOI.s, AOI.w], [AOI.n, AOI.e]], { opacity: 0.78 }).addTo(map);
+  overlay = L.imageOverlay("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", [[0, 0], [1, 1]], { opacity: 0.78 }).addTo(map);
+  siteLayer = L.layerGroup().addTo(map);
+  flagLayer = L.layerGroup().addTo(map);
+  hereMarker = L.marker([0, 0], { icon: L.divIcon({ className: "here", iconSize: [16, 16] }), interactive: false, keyboard: false });
+}
+
+let siteLayer;
+function showSiteOnMap() {
+  siteLayer.clearLayers();
+  flagLayer.clearLayers();
+  for (const k in lineLayers) delete lineLayers[k];
+  if (map.hasLayer(hereMarker)) map.removeLayer(hereMarker);
+  overlay.setUrl("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7");
+  overlay.setBounds(L.latLngBounds([[AOI.s, AOI.w], [AOI.n, AOI.e]]));
+  map.invalidateSize();
+  map.fitBounds([[AOI.s, AOI.w], [AOI.n, AOI.e]]);
   for (const line of LINES) {
     const ll = line.geometry.map(([x, y]) => [y, x]);
-    const casing = L.polyline(ll, { color: "#1d2624", weight: 7, opacity: 0.85, interactive: false }).addTo(map);
-    const core = L.polyline(ll, { color: "#fff", weight: 3.5, dashArray: line.status === "rebuilding" ? "8 6" : null }).addTo(map);
+    const casing = L.polyline(ll, { color: "#1d2624", weight: 7, opacity: 0.85, interactive: false }).addTo(siteLayer);
+    const core = L.polyline(ll, { color: "#fff", weight: 3.5, dashArray: line.status === "rebuilding" ? "8 6" : null }).addTo(siteLayer);
     core.on("click", () => setLine(line.id));
     lineLayers[line.id] = { casing, core };
   }
-  for (const e of EPICENTRES) {
+  for (const e of SITE.id === "gr-thessaly-larissa" ? EPICENTRES : []) {
     L.marker([e.lat, e.lon], { icon: L.divIcon({ className: "epi", iconSize: e.mag.includes("6.3") ? [18, 18] : [12, 12] }), keyboard: false })
-      .addTo(map).bindTooltip(`${e.mag}, ${e.when} (USGS)`);
+      .addTo(siteLayer).bindTooltip(`${e.mag}, ${e.when} (USGS)`);
   }
-  flagLayer = L.layerGroup().addTo(map);
-  hereMarker = L.marker([0, 0], { icon: L.divIcon({ className: "here", iconSize: [16, 16] }), interactive: false, keyboard: false });
 }
 
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -257,7 +271,7 @@ function renderFlags() {
 }
 
 /* ------------------------------------------------------------- panel */
-function lineLabel(l) { return `${l.name[lang]} (${l.ref})`; }
+function lineLabel(l) { return l.ref ? `${nameOf(l.name)} (${l.ref})` : nameOf(l.name); }
 
 function renderLineSelect() {
   const sel = $("#line");
@@ -544,11 +558,24 @@ function renderLatest() {
   if (LIVE.updated) $("#updated").textContent = t("data.updated", { date: fmtDate(LIVE.updated.slice(0, 10), lang) });
 }
 
+function renderSiteHead() {
+  if (!SITE) return;
+  $("#site-name").textContent = nameOf(SITE.name);
+  const parts = [nameOf(SITE.place), t("site.track", { n: SITE.track, dir: t("dir." + SITE.direction) })].filter(Boolean);
+  $("#site-place").textContent = parts.join(". ");
+  const hasArchive = !!SITE.archive;
+  document.querySelectorAll('#src-tabs [data-src="archive"], #src-tabs [data-src="case"]').forEach((b) => (b.hidden = !hasArchive));
+  document.querySelectorAll("#case, .case-link").forEach((el) => el.classList.toggle("other-site", !hasArchive));
+}
+
 function setLang(l) {
   lang = l; t = makeT(lang);
   localStorage.setItem("railwatch.lang", lang);
   applyStatic(t, lang);
   document.querySelectorAll(".lang button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+  renderSiteHead();
+  renderWorld();
+  if (!SITE) return;
   renderLineSelect();
   renderPassLists();
   renderCase();
@@ -559,38 +586,222 @@ function setLang(l) {
   if (map) renderLegend();
 }
 
+/* ------------------------------------------------------------- world map */
+const FORM = "https://docs.google.com/forms/d/e/1FAIpQLScn2-QOCRxxPL52f_foMIBzPJe6o8LqKs5l6Llh0-YjZm3ENQ/formResponse";
+const FORM_FIELDS = { lat: "entry.859165809", lon: "entry.926252901", line: "entry.92403028", lang: "entry.424013341" };
+const OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
+let wmap, wsites, pickMode = false, pickLayer, candidate = null;
+
+function pendingLocal() {
+  try { return JSON.parse(localStorage.getItem("railwatch.pending") || "[]"); } catch { return []; }
+}
+function savePending(list) { localStorage.setItem("railwatch.pending", JSON.stringify(list.slice(-20))); }
+
+function initWorld() {
+  wmap = L.map("world-map", { zoomSnap: 0.5, scrollWheelZoom: false, worldCopyJump: true, minZoom: 2 });
+  L.tileLayer("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg", {
+    maxZoom: 15,
+    attribution: '<a href="https://s2maps.eu">Sentinel-2 cloudless 2020</a> by EOX (modified Copernicus Sentinel data 2020)'
+  }).addTo(wmap);
+  L.tileLayer("https://{s}.tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png", {
+    maxZoom: 15, subdomains: "abc", opacity: 0.9,
+    attribution: '<a href="https://www.openrailwaymap.org/">OpenRailwayMap</a> | © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(wmap);
+  wmap.setView([44, 18], 4);
+  wmap.on("click", (e) => { if (pickMode) pickAt(e.latlng); else wmap.scrollWheelZoom.enable(); });
+  wmap.getContainer().addEventListener("mouseleave", () => wmap.scrollWheelZoom.disable());
+  wsites = L.layerGroup().addTo(wmap);
+  pickLayer = L.layerGroup().addTo(wmap);
+  $("#add-btn").addEventListener("click", () => setPick(!pickMode));
+}
+
+function siteStatus(s) {
+  if (s.status === "ready" && s.latest) return t("world.status.ready", { date: fmtDate(pairDates(s.latest)[1], lang) });
+  return t("world.status." + (s.status || "queued"));
+}
+
+function renderWorld() {
+  if (!wmap) return;
+  wsites.clearLayers();
+  const list = $("#site-list");
+  list.innerHTML = "";
+  const sites = [...INDEX.sites].sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || (b.created || "").localeCompare(a.created || ""));
+  for (const s of sites) {
+    const flagged = s.flagged > 0;
+    const cls = s.status !== "ready" ? "pending" : flagged ? "flagged" : "ok";
+    L.marker([s.center[1], s.center[0]], { icon: L.divIcon({ className: `site-dot ${cls}${SITE && SITE.id === s.id ? " current" : ""}`, iconSize: [18, 18] }), title: nameOf(s.name) })
+      .addTo(wsites)
+      .bindTooltip(`<strong>${nameOf(s.name)}</strong><br>${nameOf(s.place)}<br>${siteStatus(s)}`)
+      .on("click", () => { if (!pickMode) selectSite(s.id, true); });
+    const li = document.createElement("li");
+    li.innerHTML = `<button type="button" class="site${SITE && SITE.id === s.id ? " current" : ""}" data-id="${s.id}">
+      <span class="dot ${cls}" aria-hidden="true"></span>
+      <span class="txt"><strong>${nameOf(s.name)}</strong><small>${[nameOf(s.place), t("world.km", { n: Math.round(s.lengthKm) })].filter(Boolean).join(", ")}</small><small>${siteStatus(s)}</small></span>
+      ${flagged ? `<span class="badge flag">${t("world.flags", { n: s.flagged })}</span>` : ""}
+    </button>`;
+    li.querySelector("button").addEventListener("click", () => selectSite(s.id, true));
+    list.appendChild(li);
+  }
+  // Requests sent from this browser that are not sites yet.
+  const known = new Set((INDEX.requests || []).map((r) => `${(+r.lat).toFixed(4)},${(+r.lon).toFixed(4)}`));
+  const pend = pendingLocal().filter((p) => Date.now() - p.t < 3 * 86400000);
+  for (const p of pend) {
+    const k = `${p.lat.toFixed(4)},${p.lon.toFixed(4)}`;
+    const req = (INDEX.requests || []).find((r) => `${(+r.lat).toFixed(4)},${(+r.lon).toFixed(4)}` === k);
+    if (req && req.status !== "failed") continue;
+    const status = req && req.status === "failed" ? t("world.status.failed", { reason: req.reason || "" }) : t("world.status.pending");
+    const li = document.createElement("li");
+    li.innerHTML = `<div class="site"><span class="dot pending" aria-hidden="true"></span><span class="txt"><strong>${p.line || t("world.unnamed")}</strong><small>${p.lat.toFixed(3)}, ${p.lon.toFixed(3)}</small><small>${status}</small></span></div>`;
+    list.appendChild(li);
+    L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "site-dot pending", iconSize: [14, 14] }) }).addTo(wsites).bindTooltip(status);
+  }
+  if (!known.size && !pend.length && !INDEX.sites.length) list.innerHTML = "";
+  const c = INDEX.credits;
+  $("#credits").textContent = c && c.month ? `${t("world.credits", { spent: (c.spent || 0) + (c.reserved || 0), total: 10000 })} ${t("world.note")}` : t("world.note");
+}
+
+function setPick(on) {
+  pickMode = on;
+  candidate = null;
+  pickLayer.clearLayers();
+  $("#add-btn").textContent = t(on ? "world.cancel" : "world.add");
+  $("#world-map").classList.toggle("picking", on);
+  const hint = $("#add-hint");
+  hint.hidden = !on;
+  hint.textContent = t("world.pick");
+  $("#add-panel").hidden = true;
+  if (on) document.getElementById("world").scrollIntoView({ block: "nearest" });
+}
+
+async function overpass(q) {
+  for (const url of OVERPASS) {
+    try {
+      const r = await fetch(url, { method: "POST", body: new URLSearchParams({ data: q }) });
+      if (r.ok) return await r.json();
+    } catch { /* try next mirror */ }
+  }
+  throw new Error("overpass");
+}
+
+function distM(p, a, b) {
+  const k = Math.cos((p.lat * Math.PI) / 180), R = 111320;
+  const ax = a.lon * k, ay = a.lat, bx = b.lon * k, by = b.lat, px = p.lng * k, py = p.lat;
+  const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+  const tt = l2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2)) : 0;
+  return Math.hypot(px - (ax + tt * dx), py - (ay + tt * dy)) * R;
+}
+
+async function pickAt(ll) {
+  const hint = $("#add-hint");
+  if (wmap.getZoom() < 8) { hint.textContent = t("world.zoomIn"); wmap.setView(ll, 9); return; }
+  hint.textContent = t("world.searching");
+  pickLayer.clearLayers();
+  try {
+    const j = await overpass(`[out:json][timeout:25];way["railway"~"^(rail|narrow_gauge|light_rail|construction|preserved)$"]["service"!~"."](around:2000,${ll.lat},${ll.lng});out tags geom;`);
+    const ways = (j.elements || []).filter((w) => w.geometry && w.geometry.length > 1);
+    if (!ways.length) { hint.textContent = t("world.none"); return; }
+    let best = null, bd = Infinity;
+    for (const w of ways) for (let i = 1; i < w.geometry.length; i++) {
+      const d = distM(ll, w.geometry[i - 1], w.geometry[i]);
+      if (d < bd) { bd = d; best = w; }
+    }
+    const tags = best.tags || {};
+    const name = tags[`name:${lang}`] || tags.name || tags["name:en"] || tags.ref || "";
+    candidate = { lat: +ll.lat.toFixed(5), lon: +ll.lng.toFixed(5), line: name };
+    L.polyline(best.geometry.map((g) => [g.lat, g.lon]), { color: "#ffb000", weight: 7, opacity: 0.95 }).addTo(pickLayer);
+    L.circleMarker(ll, { radius: 6, color: "#fff", weight: 2, fillColor: "#1f5ad1", fillOpacity: 1 }).addTo(pickLayer);
+    hint.hidden = true;
+    const panel = $("#add-panel");
+    panel.hidden = false;
+    panel.innerHTML = `<p class="add-title">${t("world.found")}</p>
+      <p class="add-name">${name || t("world.unnamed")}${tags.ref && tags.ref !== name ? ` (${tags.ref})` : ""}</p>
+      <p class="fine">${candidate.lat.toFixed(4)}, ${candidate.lon.toFixed(4)}</p>
+      <button type="button" class="btn" id="send-req">${t("world.send")}</button>
+      <p class="fine">${t("world.note")}</p>`;
+    $("#send-req").addEventListener("click", sendRequest);
+  } catch {
+    hint.textContent = t("world.osmError");
+  }
+}
+
+async function sendRequest() {
+  if (!candidate) return;
+  const btn = $("#send-req");
+  btn.disabled = true; btn.textContent = t("world.sending");
+  const body = new URLSearchParams({
+    [FORM_FIELDS.lat]: String(candidate.lat), [FORM_FIELDS.lon]: String(candidate.lon),
+    [FORM_FIELDS.line]: candidate.line || "", [FORM_FIELDS.lang]: lang
+  });
+  try {
+    await fetch(FORM, { method: "POST", mode: "no-cors", body });
+    savePending([...pendingLocal(), { ...candidate, t: Date.now() }]);
+    const panel = $("#add-panel");
+    panel.innerHTML = `<p class="add-title">✓ ${t("world.sent")}</p>`;
+    pickMode = false;
+    $("#add-btn").textContent = t("world.add");
+    $("#world-map").classList.remove("picking");
+    renderWorld();
+  } catch {
+    btn.disabled = false; btn.textContent = t("world.send");
+    $("#add-panel").insertAdjacentHTML("beforeend", `<p class="fine">${t("world.sendError")}</p>`);
+  }
+}
+
+/* ------------------------------------------------------------- sites */
+async function selectSite(id, scroll = false) {
+  const meta = INDEX.sites.find((s) => s.id === id) || INDEX.sites[0];
+  if (!meta) return;
+  const [site, cat] = await Promise.all([
+    fetch(`data/sites/${meta.id}/site.json`).then((r) => r.json()),
+    fetch(`data/sites/${meta.id}/catalog.json`).then((r) => (r.ok ? r.json() : { pairs: [], summaries: {} })).catch(() => ({ pairs: [], summaries: {} }))
+  ]);
+  SITE = site; AOI = site.aoi; LINES = site.lines; LIVE = cat;
+  if (site.archive && !ARCHIVE.pairs.length) ARCHIVE = await fetch(site.archive.catalog).then((r) => r.json());
+  history.replaceState(null, "", `#site=${site.id}`);
+  current = null; prof = null; state.idx = null; state.pair = null;
+  state.line = LINES[0].id;
+  showSiteOnMap();
+  setLang(lang);
+  if (scroll) $("#monitor").scrollIntoView();
+  const ids = LIVE.pairs.map((p) => p.id).sort();
+  if (ids.length) {
+    setSrc("live");
+    const last = ids[ids.length - 1];
+    openPeriod("live", last, pickControls(last, ids));
+  } else if (site.archive) {
+    setSrc("case");
+    openPeriod("archive", CASE[0].id, CASE[0].controls);
+  } else {
+    setSrc("live");
+    setStatus("");
+    renderSummary(); drawProfile();
+  }
+}
+
 /* ------------------------------------------------------------- boot */
 async function boot() {
-  const [lines, live, archive] = await Promise.all([
-    fetch("data/lines.json").then((r) => r.json()),
-    fetch("data/live/catalog.json").then((r) => (r.ok ? r.json() : { pairs: [], summaries: {} })).catch(() => ({ pairs: [], summaries: {} })),
-    fetch("data/archive/catalog.json").then((r) => r.json())
-  ]);
-  LINES = lines.lines; LIVE = live; ARCHIVE = archive;
+  INDEX = await fetch("data/sites/index.json").then((r) => r.json()).catch(() => ({ sites: [], requests: [] }));
+  initWorld();
   initMap();
-  setLang(lang);
   bindChart();
+  applyStatic(t, lang);
+  renderWorld();
 
   $("#line").addEventListener("change", (e) => setLine(e.target.value));
   document.querySelectorAll(".lang button").forEach((b) => b.addEventListener("click", () => setLang(b.dataset.lang)));
   document.querySelectorAll("#src-tabs button").forEach((b) => b.addEventListener("click", () => setSrc(b.dataset.src)));
   document.querySelectorAll("#view button").forEach((b) => b.addEventListener("click", () => { state.view = b.dataset.view; renderOverlay(); renderLegend(); }));
   $("#arch-go").addEventListener("click", archiveGo);
-  $("#case-open").addEventListener("click", () => {
+  $("#case-open").addEventListener("click", async () => {
+    if (!SITE || SITE.id !== "gr-thessaly-larissa") await selectSite("gr-thessaly-larissa");
     setSrc("case");
     $("#monitor").scrollIntoView();
     openPeriod("archive", CASE[0].id, CASE[0].controls);
   });
-  renderLegend();
 
-  const ids = LIVE.pairs.map((p) => p.id).sort();
-  if (ids.length) {
-    setSrc("live");
-    const last = ids[ids.length - 1];
-    openPeriod("live", last, pickControls(last, ids));
-  } else {
-    setSrc("case");
-    openPeriod("archive", CASE[0].id, CASE[0].controls);
-  }
+  const fromHash = (location.hash.match(/site=([\w-]+)/) || [])[1];
+  const first = INDEX.sites.find((s) => s.id === fromHash) || INDEX.sites.find((s) => s.featured) || INDEX.sites[0];
+  if (first) await selectSite(first.id);
+  renderLegend();
 }
 boot();
