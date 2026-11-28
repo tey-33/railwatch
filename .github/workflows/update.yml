@@ -10,6 +10,10 @@ on:
       max_pairs:
         description: "Maximum number of new pairs to process"
         default: "4"
+      check_only:
+        description: "Only test the Copernicus login"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -47,7 +51,15 @@ jobs:
           pip install openeo rasterio numpy
           npm ci
 
+      - name: Test the Copernicus login
+        if: ${{ github.event.inputs.check_only == 'true' }}
+        env:
+          OPENEO_CLIENT_ID: ${{ secrets.OPENEO_CLIENT_ID }}
+          OPENEO_CLIENT_SECRET: ${{ secrets.OPENEO_CLIENT_SECRET }}
+        run: python scripts/live_update.py --check-auth
+
       - name: Process new pairs on Copernicus Data Space
+        if: ${{ github.event.inputs.check_only != 'true' }}
         env:
           OPENEO_CLIENT_ID: ${{ secrets.OPENEO_CLIENT_ID }}
           OPENEO_CLIENT_SECRET: ${{ secrets.OPENEO_CLIENT_SECRET }}
@@ -55,9 +67,11 @@ jobs:
         run: python scripts/live_update.py
 
       - name: Summarise each railway
+        if: ${{ github.event.inputs.check_only != 'true' }}
         run: node scripts/summarize-live.mjs
 
       - name: Publish
+        if: ${{ github.event.inputs.check_only != 'true' }}
         run: |
           git config user.name "railwatch-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

@@ -226,9 +226,15 @@ def main():
     ap.add_argument("--start", default=os.environ.get("RAILWATCH_START", "2026-09-01"))
     ap.add_argument("--max-pairs", type=int, default=int(os.environ.get("RAILWATCH_MAX_PAIRS", "16")))
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--check-auth", action="store_true", help="only test the CDSE login and exit")
     ap.add_argument("--workdir", help="keep raw openEO results here instead of a temporary folder")
     ap.add_argument("--from-raw", help="skip openEO and mosaic results already downloaded to this folder")
     args = ap.parse_args()
+
+    if args.check_auth:
+        con = connect()
+        log("CDSE login OK; credits used by this account are tracked by CDSE.", "user", con.describe_account().get("user_id", "?")[:8] + "…")
+        return 0
 
     cat = json.loads(CATALOG.read_text()) if CATALOG.exists() else {"pairs": [], "summaries": {}}
     have = {p["id"] for p in cat["pairs"]}

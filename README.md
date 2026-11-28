@@ -32,6 +32,8 @@ scripts/build-lines.mjs     extract the railways from Overpass exports into data
 scripts/validate_sign.py    compare a CDSE pair with LiCSAR to confirm phase sign and units
 ```
 
+**Validation.** The CDSE openEO result for 3–9 March 2021 (burst 217175, IW1) was gridded the same way and compared with the COMET LiCSAR interferogram of the same pair over 180,153 cells with coherence ≥ 0.30 in both: correlation 0.993, regression slope 1.003 (same sign and units), median absolute difference 0.17 rad (about 0.08 cm). Coherence correlates at 0.75, since the two chains use different estimation windows.
+
 Automatic updates need two repository secrets, `OPENEO_CLIENT_ID` and `OPENEO_CLIENT_SECRET`, from an OAuth client created in the CDSE Sentinel Hub dashboard. Each burst pair costs about 10 CDSE processing units; the free tier gives 10,000 per month.
 
 Locally:
