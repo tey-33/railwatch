@@ -324,3 +324,8 @@ main > .intro { padding-bottom: 1.2rem; }
 .road li { counter-increment: road; position: relative; padding: 0.8rem 1rem 0.8rem 3.2rem; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; color: var(--muted); }
 .road li::before { content: counter(road); position: absolute; left: 1rem; top: 0.8rem; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-weight: 700; font-size: 0.85rem; }
 .road strong { color: var(--ink); }
+@media (max-width: 979px) {
+  .world-map-wrap { height: min(62vh, 520px); }
+  .leaflet-bottom.leaflet-left .rw-base { margin-bottom: 2.4rem; }
+  .rw-search { width: min(15rem, 62vw); }
+}
