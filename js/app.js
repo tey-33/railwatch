@@ -146,6 +146,14 @@ function initMap() {
   map.on("click", () => map.scrollWheelZoom.enable());
   map.getContainer().addEventListener("mouseleave", () => map.scrollWheelZoom.disable());
   map.fitBounds([[AOI.s, AOI.w], [AOI.n, AOI.e]]);
+  // The panel beside the map grows as content loads; keep Leaflet's size in step.
+  let touched = false;
+  map.on("dragstart", () => (touched = true));
+  map.getContainer().addEventListener("pointerdown", () => (touched = true));
+  new ResizeObserver(() => {
+    map.invalidateSize();
+    if (!touched) map.fitBounds([[AOI.s, AOI.w], [AOI.n, AOI.e]]);
+  }).observe(document.querySelector(".map-wrap"));
   overlay = L.imageOverlay("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", [[AOI.s, AOI.w], [AOI.n, AOI.e]], { opacity: 0.78 }).addTo(map);
   for (const line of LINES) {
     const ll = line.geometry.map(([x, y]) => [y, x]);
