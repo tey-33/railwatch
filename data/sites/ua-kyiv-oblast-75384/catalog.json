@@ -1,4 +1,124 @@
 {
- "pairs": [],
- "summaries": {}
+ "pairs": [
+  {
+   "id": "20261101_20261107",
+   "bursts": [
+    "341815_IW3",
+    "341816_IW3",
+    "341817_IW3"
+   ],
+   "processed": "2026-11-28T11:39:27+00:00"
+  },
+  {
+   "id": "20261107_20261113",
+   "bursts": [
+    "341815_IW3",
+    "341816_IW3",
+    "341817_IW3"
+   ],
+   "processed": "2026-11-28T11:39:29+00:00"
+  },
+  {
+   "id": "20261113_20261119",
+   "bursts": [
+    "341815_IW3",
+    "341816_IW3",
+    "341817_IW3"
+   ],
+   "processed": "2026-11-28T11:39:31+00:00"
+  },
+  {
+   "id": "20261119_20261125",
+   "bursts": [
+    "341815_IW3",
+    "341816_IW3",
+    "341817_IW3"
+   ],
+   "processed": "2026-11-28T11:39:32+00:00"
+  }
+ ],
+ "summaries": {
+  "20261101_20261107": {
+   "main": {
+    "samples": 599,
+    "usable": 597,
+    "comparisons": 594,
+    "withControls": 0,
+    "threeControls": 0,
+    "exceededAllThree": 0,
+    "cohBelowAll": 0,
+    "cohBelowAllNoLos": 0,
+    "maxExcess": null,
+    "maxDiff": 0.52,
+    "flagged": 0,
+    "belowThreshold": 0,
+    "segments": 0,
+    "controls": []
+   }
+  },
+  "20261107_20261113": {
+   "main": {
+    "samples": 599,
+    "usable": 585,
+    "comparisons": 594,
+    "withControls": 567,
+    "threeControls": 0,
+    "exceededAllThree": 0,
+    "cohBelowAll": 0,
+    "cohBelowAllNoLos": 0,
+    "maxExcess": null,
+    "maxDiff": 0.83,
+    "flagged": 0,
+    "belowThreshold": 318,
+    "segments": 0,
+    "controls": [
+     "20261101_20261107"
+    ]
+   }
+  },
+  "20261113_20261119": {
+   "main": {
+    "samples": 599,
+    "usable": 595,
+    "comparisons": 594,
+    "withControls": 585,
+    "threeControls": 0,
+    "exceededAllThree": 0,
+    "cohBelowAll": 0,
+    "cohBelowAllNoLos": 0,
+    "maxExcess": null,
+    "maxDiff": 0.66,
+    "flagged": 0,
+    "belowThreshold": 198,
+    "segments": 0,
+    "controls": [
+     "20261101_20261107",
+     "20261107_20261113"
+    ]
+   }
+  },
+  "20261119_20261125": {
+   "main": {
+    "samples": 599,
+    "usable": 586,
+    "comparisons": 594,
+    "withControls": 569,
+    "threeControls": 537,
+    "exceededAllThree": 141,
+    "cohBelowAll": 165,
+    "cohBelowAllNoLos": 12,
+    "maxExcess": 0.79,
+    "maxDiff": 0.91,
+    "flagged": 0,
+    "belowThreshold": 157,
+    "segments": 0,
+    "controls": [
+     "20261101_20261107",
+     "20261107_20261113",
+     "20261113_20261119"
+    ]
+   }
+  }
+ },
+ "updated": "2026-11-28T11:39:32+00:00"
 }
