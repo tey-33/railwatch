@@ -1,9 +1,9 @@
 {
- "updated": "2026-11-28T11:39:33.950Z",
+ "updated": "2026-11-28T12:01:00.821Z",
  "credits": {
   "month": "2026-11",
-  "spent": 58,
-  "reserved": 80
+  "spent": 102,
+  "reserved": 0
  },
  "sites": [
   {
@@ -25,11 +25,11 @@
    "direction": "descending",
    "lines": 1,
    "lengthKm": 59.9,
-   "pairs": 0,
-   "latest": null,
+   "pairs": 4,
+   "latest": "20261119_20261125",
    "flagged": 0,
-   "controls": 0,
-   "status": "processing",
+   "controls": 3,
+   "status": "ready",
    "archive": false,
    "featured": false,
    "created": "2026-11-28T11:28:29+00:00"

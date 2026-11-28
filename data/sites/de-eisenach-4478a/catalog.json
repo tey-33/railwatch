@@ -1,4 +1,120 @@
 {
- "pairs": [],
- "summaries": {}
+ "pairs": [
+  {
+   "id": "20261101_20261107",
+   "bursts": [
+    "140386_IW1",
+    "140386_IW2"
+   ],
+   "processed": "2026-11-28T12:00:53+00:00"
+  },
+  {
+   "id": "20261107_20261113",
+   "bursts": [
+    "140386_IW1",
+    "140386_IW2"
+   ],
+   "processed": "2026-11-28T12:00:55+00:00"
+  },
+  {
+   "id": "20261113_20261119",
+   "bursts": [
+    "140386_IW1",
+    "140386_IW2"
+   ],
+   "processed": "2026-11-28T12:00:57+00:00"
+  },
+  {
+   "id": "20261119_20261125",
+   "bursts": [
+    "140386_IW1",
+    "140386_IW2"
+   ],
+   "processed": "2026-11-28T12:00:58+00:00"
+  }
+ ],
+ "summaries": {
+  "20261101_20261107": {
+   "main": {
+    "samples": 600,
+    "usable": 596,
+    "comparisons": 595,
+    "withControls": 0,
+    "threeControls": 0,
+    "exceededAllThree": 0,
+    "cohBelowAll": 0,
+    "cohBelowAllNoLos": 0,
+    "maxExcess": null,
+    "maxDiff": 0.49,
+    "flagged": 0,
+    "belowThreshold": 0,
+    "segments": 0,
+    "controls": []
+   }
+  },
+  "20261107_20261113": {
+   "main": {
+    "samples": 600,
+    "usable": 597,
+    "comparisons": 595,
+    "withControls": 582,
+    "threeControls": 0,
+    "exceededAllThree": 0,
+    "cohBelowAll": 0,
+    "cohBelowAllNoLos": 0,
+    "maxExcess": null,
+    "maxDiff": 0.7,
+    "flagged": 0,
+    "belowThreshold": 305,
+    "segments": 0,
+    "controls": [
+     "20261101_20261107"
+    ]
+   }
+  },
+  "20261113_20261119": {
+   "main": {
+    "samples": 600,
+    "usable": 586,
+    "comparisons": 595,
+    "withControls": 570,
+    "threeControls": 0,
+    "exceededAllThree": 0,
+    "cohBelowAll": 0,
+    "cohBelowAllNoLos": 0,
+    "maxExcess": null,
+    "maxDiff": 0.89,
+    "flagged": 0,
+    "belowThreshold": 237,
+    "segments": 0,
+    "controls": [
+     "20261101_20261107",
+     "20261107_20261113"
+    ]
+   }
+  },
+  "20261119_20261125": {
+   "main": {
+    "samples": 600,
+    "usable": 585,
+    "comparisons": 595,
+    "withControls": 567,
+    "threeControls": 545,
+    "exceededAllThree": 234,
+    "cohBelowAll": 332,
+    "cohBelowAllNoLos": 12,
+    "maxExcess": 0.65,
+    "maxDiff": 0.87,
+    "flagged": 0,
+    "belowThreshold": 255,
+    "segments": 0,
+    "controls": [
+     "20261101_20261107",
+     "20261107_20261113",
+     "20261113_20261119"
+    ]
+   }
+  }
+ },
+ "updated": "2026-11-28T12:00:58+00:00"
 }
