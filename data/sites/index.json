@@ -1,11 +1,39 @@
 {
- "updated": "2026-11-28T11:00:03.456Z",
+ "updated": "2026-11-28T11:28:56.509Z",
  "credits": {
   "month": "2026-11",
   "spent": 0,
-  "reserved": 120
+  "reserved": 200
  },
  "sites": [
+  {
+   "id": "de-eisenach-4478a",
+   "name": "Thüringer Bahn",
+   "place": "Eisenach, Germany",
+   "country": "DE",
+   "center": [
+    10.24063,
+    50.99388
+   ],
+   "aoi": {
+    "w": 9.877,
+    "e": 10.659,
+    "s": 50.899,
+    "n": 51.033
+   },
+   "track": 66,
+   "direction": "descending",
+   "lines": 1,
+   "lengthKm": 59.9,
+   "pairs": 0,
+   "latest": null,
+   "flagged": 0,
+   "controls": 0,
+   "status": "processing",
+   "archive": false,
+   "featured": false,
+   "created": "2026-11-28T11:28:29+00:00"
+  },
   {
    "id": "gr-thessaly-larissa",
    "name": {
@@ -83,6 +111,14 @@
    "line": "Kyiv–Fastiv",
    "status": "created",
    "site": "ua-kyiv-oblast-75384"
+  },
+  {
+   "ts": "28/11/2026 13:22:15",
+   "lat": 50.99388,
+   "lon": 10.24063,
+   "line": "",
+   "status": "created",
+   "site": "de-eisenach-4478a"
   }
  ]
 }
