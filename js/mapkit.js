@@ -32,7 +32,7 @@ function ctl(position, build) {
 }
 
 /** Zoom buttons, basemap switcher, fullscreen and scale bar. */
-export function decorate(map, { t, wrap, initial = "sat", onBase } = {}) {
+export function decorate(map, { t, wrap, initial = "sat", onBase, switcher = true } = {}) {
   if (!map.getPane("labels")) {
     map.createPane("labels");
     map.getPane("labels").style.zIndex = 450;
@@ -60,7 +60,7 @@ export function decorate(map, { t, wrap, initial = "sat", onBase } = {}) {
   document.addEventListener("fullscreenchange", () => setTimeout(() => map.invalidateSize(), 120));
 
   const seg = document.createElement("div");
-  ctl("bottomleft", () => {
+  if (switcher) ctl("bottomleft", () => {
     seg.className = "rw-base";
     seg.setAttribute("role", "group");
     for (const k of ["sat", "light", "dark"]) {

@@ -658,7 +658,7 @@ function savePending(list) { localStorage.setItem("railwatch.pending", JSON.stri
 function initWorld() {
   wmap = L.map("world-map", { ...MAP_OPTIONS, worldCopyJump: true, minZoom: 2 });
   if (!wmap.getPane("rail")) { wmap.createPane("rail"); wmap.getPane("rail").style.zIndex = 420; wmap.getPane("rail").style.pointerEvents = "none"; }
-  worldDeco = decorate(wmap, { t: (k) => t(k), wrap: document.querySelector(".world-map-wrap"), initial: "light" });
+  worldDeco = decorate(wmap, { t: (k) => t(k), wrap: document.querySelector(".world-map-wrap"), initial: "sat", switcher: false });
   worldSearch = search(wmap, { t: (k) => t(k) });
   L.tileLayer("https://{s}.tiles.openrailwaymap.org/standard/{z}/{x}/{y}{r}.png", {
     maxZoom: 18, maxNativeZoom: 16, subdomains: "abc", opacity: 0.95, pane: "rail",
