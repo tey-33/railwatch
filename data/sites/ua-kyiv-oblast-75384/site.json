@@ -1,7 +1,13 @@
 {
  "id": "ua-kyiv-oblast-75384",
- "name": "Kyiv�Fastiv",
- "place": "Kyiv Oblast, Ukraine",
+ "name": {
+  "en": "Kyiv–Fastiv line near Boiarka",
+  "uk": "Лінія Київ–Фастів біля Боярки"
+ },
+ "place": {
+  "en": "Kyiv Oblast, Ukraine",
+  "uk": "Київська область, Україна"
+ },
  "country": "UA",
  "center": [
   30.305,
@@ -30,13 +36,16 @@
    "IW3"
   ]
  ],
- "coverage": 1.0,
+ "coverage": 1,
  "start": "2026-11-01",
  "lines": [
   {
    "id": "main",
    "ref": "",
-   "name": "Kyiv�Fastiv",
+   "name": {
+    "en": "Kyiv–Fastiv line near Boiarka",
+    "uk": "Лінія Київ–Фастів біля Боярки"
+   },
    "status": "open",
    "lengthKm": 59.85,
    "geometry": [

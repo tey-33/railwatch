@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-28T10:58:41.696Z",
+ "updated": "2026-11-28T11:00:03.456Z",
  "credits": {
   "month": "2026-11",
   "spent": 0,
@@ -42,8 +42,14 @@
   },
   {
    "id": "ua-kyiv-oblast-75384",
-   "name": "Kyiv�Fastiv",
-   "place": "Kyiv Oblast, Ukraine",
+   "name": {
+    "en": "Kyiv–Fastiv line near Boiarka",
+    "uk": "Лінія Київ–Фастів біля Боярки"
+   },
+   "place": {
+    "en": "Kyiv Oblast, Ukraine",
+    "uk": "Київська область, Україна"
+   },
    "country": "UA",
    "center": [
     30.305,
@@ -74,7 +80,7 @@
    "ts": "28/11/2026 12:52:37",
    "lat": 50.322,
    "lon": 30.305,
-   "line": "Kyiv�Fastiv",
+   "line": "Kyiv–Fastiv",
    "status": "created",
    "site": "ua-kyiv-oblast-75384"
   }
