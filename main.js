@@ -37,7 +37,7 @@
   const lineLayers = {};
 
   if (window.L) {
-    map = L.map("map", { zoomControl: true, scrollWheelZoom: false, attributionControl: true });
+    map = L.map("map", { zoomControl: true, scrollWheelZoom: false, attributionControl: true, zoomSnap: 0.25 });
     L.tileLayer("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg", {
       maxZoom: 15,
       attribution: '<a href="https://s2maps.eu">Sentinel-2 cloudless 2020</a> by EOX (modified Copernicus Sentinel data 2020) | Interferograms: COMET LiCSAR, modified Copernicus Sentinel data 2021 | Railways © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -66,8 +66,8 @@
 
     const fit = () => {
       const wide = window.innerWidth > 860;
-      map.fitBounds([[39.5, 22.05], [39.95, 22.62]], wide
-        ? { paddingTopLeft: [Math.min(520, window.innerWidth * 0.38), 0], paddingBottomRight: [Math.min(380, window.innerWidth * 0.26), 0] }
+      map.fitBounds([[39.56, 22.08], [39.93, 22.58]], wide
+        ? { paddingTopLeft: [document.querySelector(".hero-card").getBoundingClientRect().right, 0], paddingBottomRight: [0, 0] }
         : { padding: [0, 0] });
     };
     fit();
