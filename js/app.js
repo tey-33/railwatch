@@ -3,6 +3,7 @@ import {
   PAIR_M, COH_MIN, resample, profile, median, gridFromLicsar, pairDates, pairDays, pickControls
 } from "./core.js";
 import { pickLang, makeT, fmtDate, fmtRange, applyStatic } from "./i18n.js";
+import { MAP_OPTIONS, decorate, search, readout } from "./mapkit.js";
 
 const $ = (s) => document.querySelector(s);
 const NS = "http://www.w3.org/2000/svg";
@@ -137,16 +138,28 @@ function compute() {
 }
 
 /* ------------------------------------------------------------- map */
-let map, overlay, flagLayer, hereMarker;
+let map, overlay, flagLayer, hereMarker, mapDeco;
+
+// What the cursor is over on the monitor map: displacement, coherence, coordinates.
+function describeAt(ll) {
+  const coord = `${ll.lat.toFixed(4)}° N, ${ll.lng.toFixed(4)}° E`;
+  if (!current) return coord;
+  const g = current.event;
+  const c = Math.floor((ll.lng - g.lon0) / g.dx), r = Math.floor((ll.lat - g.lat0) / g.dy);
+  if (c < 0 || r < 0 || c >= g.w || r >= g.h) return coord;
+  const i = r * g.w + c, coh = g.coh[i], los = g.los[i];
+  const parts = [];
+  if (Number.isFinite(los) && coh >= COH_MIN) parts.push(`<strong>${cm(los - (renderOverlay.ref || 0))}</strong> ${t("map.readout.los")}`);
+  else parts.push(`<strong>${t("chart.noPhase")}</strong>`);
+  if (Number.isFinite(coh)) parts.push(`${t("pt.coh")}: ${coh.toFixed(2)}`);
+  return parts.join("<br>") + `<br><small>${coord}</small>`;
+}
 const lineLayers = {};
 function initMap() {
-  map = L.map("map", { zoomSnap: 0.25, scrollWheelZoom: false });
-  L.tileLayer("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg", {
-    maxZoom: 15,
-    attribution: '<a href="https://s2maps.eu">Sentinel-2 cloudless 2020</a> by EOX (modified Copernicus Sentinel data 2020) | Sentinel-1: Copernicus Data Space Ecosystem, COMET LiCSAR | © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-  }).addTo(map);
-  map.on("click", () => map.scrollWheelZoom.enable());
-  map.getContainer().addEventListener("mouseleave", () => map.scrollWheelZoom.disable());
+  map = L.map("map", MAP_OPTIONS);
+  map.attributionControl.addAttribution("Sentinel-1: Copernicus Data Space Ecosystem, COMET LiCSAR | Railways © OpenStreetMap");
+  mapDeco = decorate(map, { t: (k) => t(k), wrap: document.querySelector(".map-wrap"), initial: "sat" });
+  readout(map, describeAt);
   // The panel beside the map grows as content loads; keep Leaflet's size in step.
   let touched = false;
   map.on("dragstart", () => (touched = true));
@@ -170,7 +183,7 @@ function showSiteOnMap() {
   overlay.setUrl("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7");
   overlay.setBounds(L.latLngBounds([[AOI.s, AOI.w], [AOI.n, AOI.e]]));
   map.invalidateSize();
-  map.fitBounds([[AOI.s, AOI.w], [AOI.n, AOI.e]]);
+  map.fitBounds([[AOI.s, AOI.w], [AOI.n, AOI.e]], { animate: false });
   for (const line of LINES) {
     const ll = line.geometry.map(([x, y]) => [y, x]);
     const casing = L.polyline(ll, { color: "#1d2624", weight: 7, opacity: 0.85, interactive: false }).addTo(siteLayer);
@@ -210,6 +223,7 @@ function renderOverlay() {
     const valid = [];
     for (let i = 0; i < g.los.length; i += 7) if (g.coh[i] >= COH_MIN && Number.isFinite(g.los[i])) valid.push(g.los[i]);
     ref = median(valid);
+    renderOverlay.ref = ref;
     valid.sort((a, b) => a - b);
     const q = (p) => valid[Math.floor(p * (valid.length - 1))] - ref;
     lim = Math.max(1, Math.ceil(Math.max(Math.abs(q(0.01)), Math.abs(q(0.99)))));
@@ -575,6 +589,7 @@ function setLang(l) {
   document.querySelectorAll(".lang button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
   renderSiteHead();
   renderWorld();
+  mapDeco?.paint(); worldDeco?.paint(); worldSearch?.paint();
   if (!SITE) return;
   renderLineSelect();
   renderPassLists();
@@ -590,7 +605,7 @@ function setLang(l) {
 const FORM = "https://docs.google.com/forms/d/e/1FAIpQLScn2-QOCRxxPL52f_foMIBzPJe6o8LqKs5l6Llh0-YjZm3ENQ/formResponse";
 const FORM_FIELDS = { lat: "entry.859165809", lon: "entry.926252901", line: "entry.92403028", lang: "entry.424013341" };
 const OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
-let wmap, wsites, pickMode = false, pickLayer, candidate = null;
+let wmap, wsites, pickMode = false, pickLayer, candidate = null, worldDeco, worldSearch;
 
 function pendingLocal() {
   try { return JSON.parse(localStorage.getItem("railwatch.pending") || "[]"); } catch { return []; }
@@ -598,18 +613,17 @@ function pendingLocal() {
 function savePending(list) { localStorage.setItem("railwatch.pending", JSON.stringify(list.slice(-20))); }
 
 function initWorld() {
-  wmap = L.map("world-map", { zoomSnap: 0.5, scrollWheelZoom: false, worldCopyJump: true, minZoom: 2 });
-  L.tileLayer("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg", {
-    maxZoom: 15,
-    attribution: '<a href="https://s2maps.eu">Sentinel-2 cloudless 2020</a> by EOX (modified Copernicus Sentinel data 2020)'
+  wmap = L.map("world-map", { ...MAP_OPTIONS, worldCopyJump: true, minZoom: 2 });
+  if (!wmap.getPane("rail")) { wmap.createPane("rail"); wmap.getPane("rail").style.zIndex = 420; wmap.getPane("rail").style.pointerEvents = "none"; }
+  worldDeco = decorate(wmap, { t: (k) => t(k), wrap: document.querySelector(".world-map-wrap"), initial: "light" });
+  worldSearch = search(wmap, { t: (k) => t(k) });
+  L.tileLayer("https://{s}.tiles.openrailwaymap.org/standard/{z}/{x}/{y}{r}.png", {
+    maxZoom: 18, maxNativeZoom: 16, subdomains: "abc", opacity: 0.95, pane: "rail",
+    attribution: '<a href="https://www.openrailwaymap.org/">OpenRailwayMap</a>'
   }).addTo(wmap);
-  L.tileLayer("https://{s}.tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png", {
-    maxZoom: 15, subdomains: "abc", opacity: 0.9,
-    attribution: '<a href="https://www.openrailwaymap.org/">OpenRailwayMap</a> | © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-  }).addTo(wmap);
-  wmap.setView([44, 18], 4);
-  wmap.on("click", (e) => { if (pickMode) pickAt(e.latlng); else wmap.scrollWheelZoom.enable(); });
-  wmap.getContainer().addEventListener("mouseleave", () => wmap.scrollWheelZoom.disable());
+  wmap.setView([46, 20], 4);
+  readout(wmap, (ll) => (pickMode ? `${ll.lat.toFixed(4)}°, ${ll.lng.toFixed(4)}°` : ""));
+  wmap.on("click", (e) => { if (pickMode) pickAt(e.latlng); });
   wsites = L.layerGroup().addTo(wmap);
   pickLayer = L.layerGroup().addTo(wmap);
   $("#add-btn").addEventListener("click", () => setPick(!pickMode));
@@ -777,7 +791,10 @@ async function selectSite(id, scroll = false) {
   state.line = LINES[0].id;
   showSiteOnMap();
   setLang(lang);
-  if (scroll) $("#monitor").scrollIntoView();
+  if (scroll) {
+    wmap?.flyToBounds([[AOI.s, AOI.w], [AOI.n, AOI.e]], { maxZoom: 9, duration: 1.1 });
+    setTimeout(() => $("#monitor").scrollIntoView({ behavior: "smooth" }), 700);
+  }
   const ids = LIVE.pairs.map((p) => p.id).sort();
   if (ids.length) {
     setSrc("live");
