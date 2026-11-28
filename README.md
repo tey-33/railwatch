@@ -1,52 +1,57 @@
 # RailWatch
 
-RailWatch reads Copernicus Sentinel-1 radar along the railways of Thessaly, Greece, and flags stretches where the ground moved differently from its usual behaviour. It is a CASSINI Hackathon prototype built on data from the EU Space Programme.
+RailWatch reads Copernicus Sentinel-1 radar along railways anywhere in the world and flags stretches where the ground moved differently from its usual behaviour. It is a CASSINI Hackathon prototype built on data from the EU Space Programme.
 
 Live site (Ukrainian and English): https://tey-33.github.io/railwatch/
 
 RailWatch helps engineers decide where to look first. It does not score damage or certify a line as safe.
 
-## What it shows
+## How it works for users
 
-- **Recent passes**: every 6-day Sentinel-1 pair on ascending track 102 since August 2026, processed on Copernicus Data Space Ecosystem (CDSE) with the ESA APEx openEO service `sentinel1_sar_interferogram` (ESA SNAP). A GitHub Actions job checks the CDSE catalogue twice a day and processes each new pass.
-- **Archive**: any COMET LiCSAR interferogram of the same track from 2016 to January 2024, read directly in the browser.
-- **Thessaly 2021**: the March 2021 earthquake sequence with the February controls used in the research.
-- Three railways from OpenStreetMap: the Athens–Thessaloniki main line (Ε 85), Palaiofarsalos–Kalambaka (Ε 856) and Larissa–Volos (Ε 853, under reconstruction after Storm Daniel).
+1. The world map shows every railway (OpenRailwayMap) and every railway RailWatch already follows.
+2. Anyone can click **Add a railway**, click on a track and send a request. No account is needed: the request goes to a public Google Form whose responses are published as CSV.
+3. Every 15 minutes a GitHub Actions job (`scripts/rw.py run`) reads new requests, finds the railway in OpenStreetMap, picks the Sentinel-1 track and bursts that cover it from the Copernicus Data Space Ecosystem (CDSE) catalogue, and submits processing jobs on CDSE.
+4. Later runs collect finished jobs, mosaic the bursts, apply the RailWatch rule and publish the result. A new railway usually appears within 1–2 hours, and is then updated after every Sentinel-1 pass (6 or 12 days).
+
+Processing uses the free CDSE quota (10,000 units a month; about 10 units per burst per pair). When it runs out, new work waits for the next month; nothing is billed.
+
+The Larissa railways in Thessaly also have an archive mode (COMET LiCSAR interferograms, 2016 to January 2024, read in the browser) and the March 2021 earthquake case from the research.
 
 ## The rule
 
-Shared by the website and the data job (`js/core.js`):
+Shared by the website and the pipeline (`js/core.js`):
 
 1. Sample the railway every 100 m.
 2. Subtract line-of-sight displacement at points 500 m apart, where coherence is at least 0.30 at both ends.
 3. Compare with the same endpoints in the three previous pairs of the same length. Excess = |event difference| − largest |control difference|. A stretch is flagged only when it exceeds all three.
 4. Separately, compare each point's coherence with its own history (median − now, minimum − now).
 
-## Processing pipeline
+## Pipeline
 
 ```
-scripts/live_update.py      find new passes (CDSE OData), run openEO jobs for IW1 bursts 217172–217176,
-                            mosaic onto a 0.001° grid, write data/live/<pair>/los.tif and coh.tif
-scripts/summarize-live.mjs  apply the rule to every railway and pair, update data/live/catalog.json
-scripts/build-lines.mjs     extract the railways from Overpass exports into data/lines.json
-scripts/validate_sign.py    compare a CDSE pair with LiCSAR to confirm phase sign and units
+scripts/rw.py            intake requests, create sites, submit and collect CDSE openEO jobs,
+                         mosaic bursts onto a 0.001° grid, write data/sites/<id>/pairs/<pair>/{los,coh}.tif
+scripts/summarize.mjs    apply the rule to every site and pair; build data/sites/index.json
+scripts/validate_sign.py compare a CDSE pair with LiCSAR to confirm phase sign and units
+scripts/build-lines.mjs  extract the Thessaly railways from Overpass exports
 ```
 
-**Validation.** The CDSE openEO result for 3–9 March 2021 (burst 217175, IW1) was gridded the same way and compared with the COMET LiCSAR interferogram of the same pair over 180,153 cells with coherence ≥ 0.30 in both: correlation 0.993, regression slope 1.003 (same sign and units), median absolute difference 0.17 rad (about 0.08 cm). Coherence correlates at 0.75, since the two chains use different estimation windows.
+Interferograms come from the ESA APEx openEO service `sentinel1_sar_interferogram` (ESA SNAP) on CDSE. Bursts are aligned to each other by the median phase offset in their overlap.
 
-Automatic updates need two repository secrets, `OPENEO_CLIENT_ID` and `OPENEO_CLIENT_SECRET`, from an OAuth client created in the CDSE Sentinel Hub dashboard. Each burst pair costs about 10 CDSE processing units; the free tier gives 10,000 per month.
+**Validation.** The CDSE result for 3–9 March 2021 (burst 217175, IW1) was gridded the same way and compared with the COMET LiCSAR interferogram of the same pair over 180,153 cells with coherence ≥ 0.30 in both: correlation 0.993, regression slope 1.003 (same sign and units), median absolute difference 0.17 rad (about 0.08 cm). Coherence correlates at 0.75, since the two chains use different estimation windows.
+
+The workflow needs two repository secrets, `OPENEO_CLIENT_ID` and `OPENEO_CLIENT_SECRET`, from an OAuth client created in the CDSE Sentinel Hub dashboard.
 
 Locally:
 
 ```sh
-pip install openeo rasterio numpy
+pip install -r requirements.txt
 npm ci
-python scripts/live_update.py --start 2026-08-01   # interactive CDSE login on first run
-node scripts/summarize-live.mjs
+python scripts/rw.py add 50.322 30.305 "Kyiv–Fastiv"   # create a site
+python scripts/rw.py run                              # interactive CDSE login on first run
+node scripts/summarize.mjs
 ```
-
-The site is static: `index.html`, `styles.css`, `js/` and `data/` are served by GitHub Pages.
 
 ## Data and attribution
 
-Contains modified Copernicus Sentinel data 2016–2026. Recent pairs processed on the Copernicus Data Space Ecosystem. Archive interferograms by COMET LiCSAR (CC BY 4.0). Sentinel-2 cloudless 2020 by EOX IT Services GmbH (CC BY-NC-SA 4.0). Railways © OpenStreetMap contributors (ODbL). Epicentres from USGS.
+Contains modified Copernicus Sentinel data 2016–2026, processed on the Copernicus Data Space Ecosystem. Archive interferograms by COMET LiCSAR (CC BY 4.0). Sentinel-2 cloudless 2020 by EOX IT Services GmbH (CC BY-NC-SA 4.0). Railways © OpenStreetMap contributors (ODbL), rendered by OpenRailwayMap. Epicentres from USGS.

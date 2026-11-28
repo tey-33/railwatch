@@ -9,10 +9,14 @@ import numpy as np
 import rasterio
 
 sys.path.insert(0, __file__.rsplit("scripts", 1)[0] + "scripts")
-from live_update import AOI, NX, NY, STEP, to_grid  # noqa: E402
+from rw import to_grid  # noqa: E402
+
+AOI = dict(w=21.66, e=22.88, s=39.10, n=40.12)
+STEP = 0.001
+NX, NY = round((AOI["e"] - AOI["w"]) / STEP), round((AOI["n"] - AOI["s"]) / STEP)
 
 cdse_tif, lic_unw, lic_cc = sys.argv[1:4]
-u_c, c_c = to_grid(cdse_tif)
+u_c, c_c = to_grid(cdse_tif, AOI)
 
 
 def licsar(path):

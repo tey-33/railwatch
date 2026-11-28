@@ -1,4 +1,4 @@
-// Build data/lines.json: the railways RailWatch follows inside the area of interest.
+// Update the Thessaly site's railways from Overpass exports.
 //   node scripts/build-lines.mjs <rail_all.json> <rail_other.json>
 // Inputs are Overpass exports of railway=rail and of disused/construction railways.
 import fs from "node:fs";
@@ -84,5 +84,7 @@ for (const L of LINES) {
   });
   console.log(L.id, sel.length, "ways,", (lengthOf(chain) / 1000).toFixed(1), "km in AOI");
 }
-fs.mkdirSync("data", { recursive: true });
-fs.writeFileSync("data/lines.json", JSON.stringify({ aoi: AOI, source: "OpenStreetMap, " + new Date().toISOString().slice(0, 10), lines: out }));
+const SITE = "data/sites/gr-thessaly-larissa/site.json";
+const site = JSON.parse(fs.readFileSync(SITE, "utf8"));
+site.lines = out;
+fs.writeFileSync(SITE, JSON.stringify(site, null, 1));
