@@ -1,0 +1,70 @@
+name: Process new Sentinel-1 passes
+
+# Sentinel-1C and 1D pass over Larissa on track 102 every 6 days around 16:23 UTC.
+# Checking twice a day picks up a new pass soon after it reaches the CDSE catalogue.
+on:
+  schedule:
+    - cron: "15 5,19 * * *"
+  workflow_dispatch:
+    inputs:
+      max_pairs:
+        description: "Maximum number of new pairs to process"
+        default: "4"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: live-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Check credentials
+        env:
+          HAS_ID: ${{ secrets.OPENEO_CLIENT_ID != '' }}
+        run: |
+          if [ "$HAS_ID" != "true" ]; then
+            echo "::warning::Add OPENEO_CLIENT_ID and OPENEO_CLIENT_SECRET repository secrets to enable automatic updates."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install
+        run: |
+          pip install openeo rasterio numpy
+          npm ci
+
+      - name: Process new pairs on Copernicus Data Space
+        env:
+          OPENEO_CLIENT_ID: ${{ secrets.OPENEO_CLIENT_ID }}
+          OPENEO_CLIENT_SECRET: ${{ secrets.OPENEO_CLIENT_SECRET }}
+          RAILWATCH_MAX_PAIRS: ${{ github.event.inputs.max_pairs || '4' }}
+        run: python scripts/live_update.py
+
+      - name: Summarise each railway
+        run: node scripts/summarize-live.mjs
+
+      - name: Publish
+        run: |
+          git config user.name "railwatch-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/live
+          if git diff --cached --quiet; then
+            echo "No new Sentinel-1 pairs."
+          else
+            git commit -m "Add Sentinel-1 pairs processed on CDSE ($(date -u +%Y-%m-%d))"
+            git push
+          fi

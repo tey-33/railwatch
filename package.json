@@ -11,7 +11,7 @@
   },
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
+  "type": "module",
   "bugs": {
     "url": "https://github.com/tey-33/railwatch/issues"
   },

@@ -3,314 +3,188 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RailWatch: earthquake ground deformation along railway corridors</title>
-<meta name="description" content="RailWatch uses Copernicus Sentinel-1 radar interferometry to show where ground beside a railway moved differently during an earthquake than it usually does. Explore the 2021 Thessaly sequence along the Larissa railways.">
+<title>RailWatch: Thessaly's railways seen from space</title>
+<meta name="description" content="RailWatch reads Copernicus Sentinel-1 radar along the railways of Thessaly and flags stretches where the ground moved differently from its usual behaviour.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400..750&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
+<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
 
 <header class="top">
   <a class="brand" href="#">
-    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 22h24M4 10h24" stroke="currentColor" stroke-width="2.5"/><path d="M8 6v20M14 6v20M20 6v20M26 6v20" stroke="currentColor" stroke-width="1.5" opacity=".55"/></svg>
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="currentColor"/><path d="M6 21h20M6 11h20" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M10 7v18M16 7v18M22 7v18" stroke="#fff" stroke-width="1.6" opacity=".6"/></svg>
     RailWatch
   </a>
-  <nav aria-label="Sections">
-    <a href="#explorer">Explore the line</a>
-    <a href="#method">Method</a>
-    <a href="#results">Results</a>
-    <a href="#limits">Limits</a>
+  <nav class="nav" aria-label="Sections">
+    <a href="#monitor" data-i18n="nav.monitor">Monitor</a>
+    <a href="#how" data-i18n="nav.how">How it works</a>
+    <a href="#case" data-i18n="nav.case">Thessaly 2021</a>
+    <a href="#data" data-i18n="nav.data">Data</a>
   </nav>
+  <div class="lang" role="group" data-i18n-attr="aria-label:lang.label">
+    <button type="button" data-lang="uk" aria-pressed="false">UA</button>
+    <button type="button" data-lang="en" aria-pressed="false">EN</button>
+  </div>
 </header>
 
 <main id="main">
 
-<section class="hero" aria-labelledby="hero-title">
-  <div id="map" class="map" role="region" aria-label="Map of Thessaly with Sentinel-1 interferogram layers and railways"></div>
-
-  <div class="hero-card">
-    <p class="kicker">Thessaly, Greece, March 2021</p>
-    <h1 id="hero-title">Where did the ground under the track move differently?</h1>
-    <p class="lede">These bands are a real Copernicus Sentinel-1 interferogram. Each full colour cycle is 2.8&nbsp;cm of ground motion toward or away from the satellite, recorded across the magnitude 6.3 earthquake near Tyrnavos. RailWatch reads that motion along the railway and asks which stretches moved apart more than they did in quiet weeks.</p>
-    <p class="status">Research prototype for the CASSINI hackathon. It points engineers to places worth a closer look. It does not score damage or certify a line as safe.</p>
-    <a class="cta" href="#explorer">Explore the railway profile</a>
+<section class="intro" id="monitor">
+  <div class="intro-text">
+    <h1 data-i18n="hero.title">Thessaly's railways, seen from space</h1>
+    <p class="lede" data-i18n="hero.lede"></p>
   </div>
+  <div class="latest" id="latest">
+    <span class="pulse" aria-hidden="true"></span>
+    <div>
+      <div class="latest-label" data-i18n="hero.latest">Latest Sentinel-1 pass</div>
+      <div class="latest-value" id="latest-value" data-i18n="hero.latestNone"></div>
+    </div>
+  </div>
+</section>
 
-  <div class="map-panel" aria-label="Map layers">
-    <fieldset>
-      <legend>Interval</legend>
-      <div class="seg" id="map-interval"></div>
-    </fieldset>
-    <fieldset>
-      <legend>Show</legend>
-      <div class="seg" id="map-view">
-        <button type="button" data-view="pha" aria-pressed="true">Fringes</button>
-        <button type="button" data-view="los" aria-pressed="false">Displacement</button>
-        <button type="button" data-view="coh" aria-pressed="false">Coherence</button>
+<section class="app" aria-label="Monitor">
+  <aside class="panel" id="panel">
+    <div class="field">
+      <label for="line" data-i18n="ctl.railway">Railway</label>
+      <select id="line"></select>
+      <p class="line-note" id="line-note"></p>
+    </div>
+
+    <div class="field">
+      <span class="field-label" data-i18n="ctl.period">Period</span>
+      <div class="tabs" role="tablist" id="src-tabs">
+        <button type="button" role="tab" data-src="live" data-i18n="ctl.src.live">Recent passes</button>
+        <button type="button" role="tab" data-src="archive" data-i18n="ctl.src.archive">Archive</button>
+        <button type="button" role="tab" data-src="case" data-i18n="ctl.src.case">Thessaly 2021</button>
       </div>
-    </fieldset>
-    <div class="legend" id="map-legend"></div>
-    <label class="opacity">Layer opacity <input type="range" id="map-opacity" min="0" max="100" value="80"></label>
+
+      <div class="src-pane" data-pane="live">
+        <p class="hint" data-i18n="ctl.liveHint"></p>
+        <div class="passes" id="passes" role="listbox"></div>
+      </div>
+
+      <div class="src-pane" data-pane="archive" hidden>
+        <p class="hint" data-i18n="ctl.archiveHint"></p>
+        <div class="row">
+          <label class="mini"><span data-i18n="ctl.archiveDate">Pass date</span>
+            <input type="date" id="arch-date" min="2016-01-01" max="2024-01-17" value="2020-06-15">
+          </label>
+          <label class="mini"><span data-i18n="ctl.archiveDays">Interval</span>
+            <select id="arch-days"><option value="6">6</option><option value="12" selected>12</option><option value="24">24</option></select>
+          </label>
+        </div>
+        <button type="button" class="btn" id="arch-go" data-i18n="ctl.archiveGo">Load this period</button>
+      </div>
+
+      <div class="src-pane" data-pane="case" hidden>
+        <p class="hint" data-i18n="ctl.caseHint"></p>
+        <div class="passes" id="case-passes" role="listbox"></div>
+      </div>
+    </div>
+
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+
+    <div class="summary" id="summary"></div>
+  </aside>
+
+  <div class="map-wrap">
+    <div id="map" class="map" role="region" aria-label="Map"></div>
+    <div class="map-tools">
+      <div class="seg" id="view" role="group" data-i18n-attr="aria-label:ctl.show">
+        <button type="button" data-view="los" data-i18n="ctl.view.los">Displacement</button>
+        <button type="button" data-view="coh" data-i18n="ctl.view.coh">Coherence</button>
+        <button type="button" data-view="pha" data-i18n="ctl.view.pha">Fringes</button>
+      </div>
+      <div class="legend" id="legend"></div>
+    </div>
   </div>
 </section>
 
-<section id="explorer" class="explorer" aria-labelledby="explorer-title">
-  <div class="explorer-head">
-    <h2 id="explorer-title">Walk the line, 100&nbsp;m at a time</h2>
-    <p>Every sample below is read from the Sentinel-1 products shown on the map. Pick a railway and an earthquake interval, then move along the chart to see what the radar recorded at each point and how it compares with the same stretch in February.</p>
-  </div>
-
-  <div class="explorer-controls">
-    <label class="select">Railway
-      <select id="ex-line"></select>
-    </label>
-    <fieldset>
-      <legend>Event interval</legend>
-      <div class="seg" id="ex-interval"></div>
-    </fieldset>
-  </div>
-
-  <p class="ex-note" id="ex-note"></p>
-
-  <dl class="tiles" id="ex-tiles"></dl>
-
-  <div class="ex-body">
+<section class="profile-sec" aria-label="Profile">
+  <div class="profile-grid">
     <figure class="profile" id="profile">
-      <figcaption class="sr-only">Three panels along the railway, sharing distance in kilometres: line-of-sight displacement, 500 metre difference above quiet-period controls, and coherence drop below each point’s history.</figcaption>
-      <svg id="profile-svg" role="img" aria-labelledby="profile-desc"><desc id="profile-desc">Railway profile chart. Use the arrow keys to move along the line.</desc></svg>
-      <div class="tip" id="profile-tip" role="status" aria-live="polite"></div>
+      <svg id="profile-svg" role="img" aria-labelledby="profile-desc" tabindex="0"><desc id="profile-desc"></desc></svg>
+      <div class="tip" id="tip" aria-hidden="true"></div>
     </figure>
-    <aside class="point" id="point" aria-live="polite">
-      <h3>Point details</h3>
-      <p class="fine">Hover or tap the chart, or focus it and use the arrow keys.</p>
-    </aside>
-  </div>
-  <p class="fine ex-source">Computed for this site from COMET LiCSAR products of Sentinel-1 track 102 (frame 102A_04971_141314) and current OpenStreetMap railways, using the RailWatch rules: 100&nbsp;m sampling, 500&nbsp;m comparisons, coherence of at least 0.30 at both endpoints, and three same-duration February controls. Line-of-sight values are centred on each route’s median. Results in the next sections come from the frozen research run and use a different, historical railway extract.</p>
-</section>
-
-<section id="indicators" class="band">
-  <h2>Two indicators, kept separate</h2>
-  <div class="pair-cols">
-    <article class="ind ind-disp">
-      <h3>Differential displacement</h3>
-      <p>The difference in line-of-sight motion between two points 500&nbsp;m apart over the earthquake interval, in centimetres. It is compared with up to three quiet-period differences of the same duration at exactly the same endpoints.</p>
-      <p class="fine">Needs usable phase and coherence of at least 0.30 at both endpoints.</p>
-    </article>
-    <article class="ind ind-coh">
-      <h3>Coherence loss</h3>
-      <p>How far radar coherence at one point fell below that point’s own history, on a 0–1 scale. A drop below every earlier value marks surface change, including places where a displacement estimate becomes unreliable.</p>
-      <p class="fine">Says nothing about how far the ground moved or why.</p>
-    </article>
+    <aside class="point" id="point" aria-live="polite"></aside>
   </div>
 </section>
 
-<section id="method">
-  <h2>How the prototype works</h2>
-  <ol class="steps">
-    <li>
-      <h3>Start from processed interferograms</h3>
-      <p>Unwrapped Sentinel-1 phase measures relative displacement along the radar line of sight. One viewing direction cannot resolve the full movement vector, and a pair spanning a quake records all motion between its two acquisition dates.</p>
-    </li>
-    <li>
-      <h3>Reconstruct regional displacement</h3>
-      <p>Keep the quality mask. For Larissa, three consecutive event pairs are summed, each referenced to the same southeastern patch. The railway profile centres each pair on its own route median, which along-route differences ignore anyway.</p>
-    </li>
-    <li>
-      <h3>Sample the railway every 100&nbsp;m</h3>
-      <p>Subtract line-of-sight displacement at points 500&nbsp;m apart. Keep the signed difference for interpretation and its absolute size for comparison. Radar pixels are about 100&nbsp;m across, so they describe the surrounding ground, not only the rails.</p>
-    </li>
-    <li>
-      <h3>Compare with the same stretch in quiet weeks</h3>
-      <p>Subtract the largest available quiet-period difference from the event difference. A positive excess means the event left the observed range. Centimetres and the number of usable controls are shown side by side; the count describes historical support, not confidence.</p>
-    </li>
-    <li>
-      <h3>Check coherence point by point</h3>
-      <p>Compare each point’s event coherence with its own history: median minus event, and minimum minus event. The 0.30 phase screen is not applied here, because a low but valid coherence value is exactly what this indicator should keep.</p>
-    </li>
+<section class="how band" id="how">
+  <h2 data-i18n="how.title">How it works</h2>
+  <ol class="how-steps">
+    <li><span class="n">1</span><h3 data-i18n="how.1.t"></h3><p data-i18n="how.1.p"></p></li>
+    <li><span class="n">2</span><h3 data-i18n="how.2.t"></h3><p data-i18n="how.2.p"></p></li>
+    <li><span class="n">3</span><h3 data-i18n="how.3.t"></h3><p data-i18n="how.3.p"></p></li>
+    <li><span class="n">4</span><h3 data-i18n="how.4.t"></h3><p data-i18n="how.4.p"></p></li>
   </ol>
+  <p class="note" data-i18n="how.note"></p>
 </section>
 
-<section id="results" class="band">
-  <h2>Research run: the Larissa line</h2>
-  <p class="intro">The frozen research run used the same Sentinel-1 frame and a January 2021 OpenStreetMap extract. Its test line runs 79.47&nbsp;km and comes within 24.75&nbsp;km of the first epicentre. It misses the strongest regional deformation, which makes it a sober first test.</p>
-
-  <dl class="facts">
-    <div><dt>Railway length</dt><dd>79.47 km</dd></div>
-    <div><dt>Point samples</dt><dd>795</dd></div>
-    <div><dt>500 m comparisons</dt><dd>790</dd></div>
-    <div><dt>Coherent pixels kept in the regional crop</dt><dd>391,998 of 540,000</dd></div>
-  </dl>
-
-  <figure class="chart" id="exceed-chart">
-    <figcaption>
-      <h3>Share of three-control comparisons where the event exceeded all three quiet-period differences</h3>
-      <p>Only comparisons with three usable controls are counted. Exceeding three controls does not establish statistical significance: the controls share acquisitions and time spans.</p>
-    </figcaption>
-    <div class="bars" role="list"></div>
+<section class="case" id="case">
+  <div class="case-head">
+    <h2 data-i18n="case.title"></h2>
+    <p data-i18n="case.lede"></p>
+    <button type="button" class="btn" id="case-open" data-i18n="case.open">Open this period in the monitor</button>
+  </div>
+  <figure class="case-chart">
+    <figcaption><h3 data-i18n="case.chart"></h3><p data-i18n="case.chartNote"></p></figcaption>
+    <div class="bars" id="case-bars"></div>
   </figure>
-
   <div class="table-scroll">
     <table>
-      <caption>Displacement comparisons by event interval</caption>
-      <thead>
-        <tr>
-          <th scope="col">2021 event interval</th>
-          <th scope="col" class="num">Usable event points of 795</th>
-          <th scope="col" class="num">Comparisons with 1 / 2 / 3 controls</th>
-          <th scope="col" class="num">With at least one control, of 790</th>
-          <th scope="col" class="num">Exceeded all three</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr><th scope="row">19 Feb – 3 Mar</th><td class="num">757</td><td class="num">405 / 72 / 189</td><td class="num">666</td><td class="num">58 of 189</td></tr>
-        <tr><th scope="row">3 – 9 Mar</th><td class="num">790</td><td class="num">489 / 59 / 232</td><td class="num">780</td><td class="num">56 of 232</td></tr>
-        <tr><th scope="row">9 – 15 Mar</th><td class="num">786</td><td class="num">482 / 58 / 233</td><td class="num">773</td><td class="num">84 of 233</td></tr>
-      </tbody>
+      <thead><tr>
+        <th scope="col" data-i18n="case.t.interval"></th>
+        <th scope="col" class="num" data-i18n="case.t.usable"></th>
+        <th scope="col" class="num" data-i18n="case.t.controls"></th>
+        <th scope="col" class="num" data-i18n="case.t.exceeded"></th>
+        <th scope="col" class="num" data-i18n="case.t.coh"></th>
+      </tr></thead>
+      <tbody id="case-table"></tbody>
     </table>
   </div>
-  <p class="fine">Twelve-day controls: 1–13, 7–19 and 13–25 February. Six-day controls: 1–7, 7–13 and 13–19 February. In the first interval, 197 of the 405 single-control comparisons exceeded their one reference, a reminder that one earlier value is easy to beat during ordinary variability.</p>
-
-  <div class="table-scroll">
-    <table>
-      <caption>Coherence against each point’s own history</caption>
-      <thead>
-        <tr>
-          <th scope="col">2021 event interval</th>
-          <th scope="col" class="num">Points below all three earlier values</th>
-          <th scope="col" class="num">Of those, without usable event displacement</th>
-          <th scope="col" class="num">Route median, historical median minus event</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr><th scope="row">19 Feb – 3 Mar</th><td class="num">12</td><td class="num">8</td><td class="num">−0.255</td></tr>
-        <tr><th scope="row">3 – 9 Mar</th><td class="num">8</td><td class="num">4</td><td class="num">−0.349</td></tr>
-        <tr><th scope="row">9 – 15 Mar</th><td class="num">15</td><td class="num">1</td><td class="num">−0.298</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <p class="fine">All 795 points had three usable coherence controls in every interval. Coherence was usually higher during the event intervals than before them, so the few local drops stand out against the regional pattern. Whether they coincide with track damage has not been tested.</p>
+  <p class="fine" data-i18n="case.check"></p>
 </section>
 
-<section id="benchmark">
-  <h2>Processing check at Ridgecrest, California</h2>
-  <div class="split">
-    <p>Before trusting the railway numbers, the pipeline was run on a public stack of 11 HyP3 interferograms linking seven acquisitions from June to August 2019. MintPy 1.6.4 inverted the network. The exported 4–16 July interval spans both major earthquakes and early postseismic motion.</p>
-    <dl class="facts compact">
-      <div><dt>Correlation with the published event interferogram</dt><dd>0.999996</dd></div>
-      <div><dt>Median absolute difference</dt><dd>0.012 cm</dd></div>
-      <div><dt>Pixels compared</dt><dd>1,614,672</dd></div>
-      <div><dt>1st and 99th line-of-sight percentiles</dt><dd>−40.38 and +52.47 cm</dd></div>
-    </dl>
-  </div>
-  <p class="fine">This confirms sign, units and inversion consistency. It is an internal check: the reference interferogram also fed the inversion. Independent geodetic accuracy and the full ESA processing chain remain to be verified.</p>
-</section>
-
-<section id="limits" class="band limits">
-  <h2>What RailWatch does not claim yet</h2>
-  <ul class="plain">
-    <li>There is no damage score and no validated alarm threshold. Existing labels are too sparse to calibrate a probability of track damage.</li>
-    <li>Whether these observations help crews find damage sooner on a fixed inspection budget still needs independent inspection outcomes.</li>
-    <li>Counts of samples are not counts of incidents, and overlapping 500&nbsp;m comparisons are not independent trials.</li>
-    <li>A numerical comparison with the European Ground Motion Service for Larissa is still outstanding.</li>
-    <li>At the two photographed damaged crossings in Türkiye 2023, every sampled pixel failed the coherence screen in both viewing directions. Phase was unavailable exactly where damage was visible.</li>
-  </ul>
-</section>
-
-<section id="history">
-  <h2>Why the project took this direction</h2>
-  <div class="cases">
-    <article>
-      <h3>Türkiye 2023, railway</h3>
-      <p>Şekeroba showed a repeatable VH brightness contrast; Erenler depended on reference dates. Brightness change, coherence loss and displacement turned out to measure different things.</p>
-    </article>
-    <article>
-      <h3>Road bridges</h3>
-      <p>In Glina, Croatia, VH brightness raised recovery from one to two damaged bridges at a budget of three inspections. In a Türkiye pilot, the baseline already found five of eight damaged bridges in five inspections.</p>
-    </article>
-    <article>
-      <h3>Kaikōura 2016, road debris</h3>
-      <p>On a 42-section corridor, slope plus historically adjusted VV brightness found debris in all three affected groups, against two for slope alone. That result motivated comparing every place with its own history.</p>
-    </article>
-  </div>
-</section>
-
-<section id="next" class="band">
-  <h2>Next experiments</h2>
-  <ol class="steps tight">
-    <li>
-      <h3>Replay quiet dates</h3>
-      <p>Treat each quiet six- and twelve-day pair as a pseudo-event with earlier controls, keeping corridor, spacing, distance, screens and formulas fixed. Reserve evaluation dates before choosing any threshold.</p>
-    </li>
-    <li>
-      <h3>Compare quiet and event periods</h3>
-      <p>Report how often, and over what contiguous length, each period exceeds its controls: excess in centimetres, coherence drop, coverage and persistence along the track, with gaps shown.</p>
-    </li>
-    <li>
-      <h3>Validate against EGMS and GNSS</h3>
-      <p>Match dates, viewing direction, reference and coverage. Check unwrapping artefacts, weather-related decorrelation and nearby water or vegetation before reading any candidate site.</p>
-    </li>
-    <li>
-      <h3>Apply the frozen rule to Türkiye sites</h3>
-      <p>Report each as a measurable anomaly, ordinary behaviour or unavailable phase. Rank inspections only on a corridor with independently inspected damaged and clear sections.</p>
-    </li>
-  </ol>
-</section>
-
-<section id="flood">
-  <h2>Second hazard: floods, starting with Storm Daniel</h2>
-  <div class="split">
+<section class="limits band">
+  <div class="two">
     <div>
-      <p>After floodwater recedes, a damaged embankment may keep settling relative to the stretch next to it. The proposed test asks whether that differential motion persists over several post-drainage acquisitions and exceeds the place’s pre-flood variability.</p>
-      <p>Storm Daniel flooded Thessaly in September 2023. Copernicus mapped inundation around Larissa and Magnesia, and field studies document erosion beneath rails near Domokos. The Larissa geometry and sampling code on this page are the starting point.</p>
-    </div>
-    <div class="note">
-      <h3>Why floods are harder</h3>
-      <p>Water can rise and recede between satellite passes. If a washout removes the original scattering surface, coherence loss may be visible while the initial displacement stays unknown. A new coherent sequence after drainage can still reveal later movement.</p>
-      <p class="fine">No flood displacement estimates or damage-detection results exist yet.</p>
-    </div>
-  </div>
-</section>
-
-<section id="sources">
-  <h2>Data and sources</h2>
-  <div class="data-cols">
-    <div>
-      <h3>Copernicus data on this page</h3>
-      <ul class="sources">
-        <li>Copernicus Sentinel-1 interferograms, ascending track 102, February–March 2021, processed by <a href="https://comet.nerc.ac.uk/comet-lics-portal/">COMET LiCSAR</a> (CC BY 4.0)</li>
-        <li>Copernicus Sentinel-2 cloudless 2020 basemap by <a href="https://s2maps.eu">EOX IT Services</a> (CC BY-NC-SA 4.0)</li>
-        <li><a href="https://land.copernicus.eu/en/faq/products/european-ground-motion-service/how-are-earthquakes-computed-in-egms">EGMS worked example for Larissa</a>, Copernicus Land Monitoring Service</li>
-        <li><a href="https://civilprotection.gov.gr/sites/default/files/2024-01/EMSN184_Technical_Report_v01.pdf">Copernicus EMS EMSN184 flood-mapping report</a></li>
+      <h2 data-i18n="limits.title"></h2>
+      <ul class="dash">
+        <li data-i18n="limits.1"></li><li data-i18n="limits.2"></li><li data-i18n="limits.3"></li><li data-i18n="limits.4"></li><li data-i18n="limits.5"></li>
       </ul>
     </div>
     <div>
-      <h3>Other sources</h3>
-      <ul class="sources">
-        <li><a href="https://comet.nerc.ac.uk/earthquakes/us7000df40.html">COMET event page, Thessaly 2021</a> and <a href="https://earthquake.usgs.gov/earthquakes/eventpage/us7000df40">USGS epicentres</a></li>
-        <li><a href="https://comet.nerc.ac.uk/comet-lics-portal-product-details/">LiCSAR product definitions</a></li>
-        <li>Railways © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>; research run used the <a href="https://download.geofabrik.de/europe/greece-210101.osm.pbf">January 2021 Geofabrik extract</a></li>
-        <li><a href="https://zenodo.org/records/11049257">Ridgecrest HyP3 input stack on Zenodo</a></li>
-        <li><a href="https://eo4society.esa.int/2026/05/18/sentinel%E2%80%911-insar-processing-with-openeo-in-cdse/">ESA Sentinel-1 InSAR processing with openEO in CDSE</a></li>
-        <li><a href="https://www.sciencedirect.com/science/article/pii/S0013795224000917">Railway embankment settlement study with Sentinel-1</a></li>
-        <li><a href="https://doi.org/10.3390/geotechnics5010016">Thessaly engineering field study after Storm Daniel</a></li>
+      <h2 data-i18n="next.title"></h2>
+      <ul class="dash">
+        <li data-i18n="next.1"></li><li data-i18n="next.2"></li><li data-i18n="next.3"></li><li data-i18n="next.4"></li>
       </ul>
     </div>
   </div>
-  <p class="fine">LiCSAR contains modified Copernicus Sentinel data 2021 analysed by the Centre for the Observation and Modelling of Earthquakes, Volcanoes and Tectonics (COMET). The script that builds the map layers and profiles is in the <a href="https://github.com/tey-33/railwatch/tree/main/scripts">project repository</a>.</p>
+</section>
+
+<section class="data" id="data">
+  <h2 data-i18n="data.title"></h2>
+  <div class="data-grid">
+    <article><h3 data-i18n="data.s1.t"></h3><p data-i18n="data.s1.p"></p></article>
+    <article><h3 data-i18n="data.s2.t"></h3><p data-i18n="data.s2.p"></p></article>
+    <article><h3 data-i18n="data.archive.t"></h3><p data-i18n="data.archive.p"></p></article>
+    <article><h3 data-i18n="data.osm.t"></h3><p data-i18n="data.osm.p"></p></article>
+  </div>
+  <p class="fine"><a href="https://github.com/tey-33/railwatch" data-i18n="data.repo"></a> <span id="updated"></span></p>
 </section>
 
 </main>
 
-<footer class="foot">
-  <p>RailWatch is a CASSINI hackathon research prototype built on Copernicus data. Research handoff dated 27 November 2026.</p>
-</footer>
+<footer class="foot"><p data-i18n="foot"></p></footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-<script src="main.js" defer></script>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>
