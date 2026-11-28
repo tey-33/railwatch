@@ -1,0 +1,24 @@
+{
+  "name": "railwatch",
+  "version": "1.0.0",
+  "description": "RailWatch website and data build",
+  "scripts": {
+    "build-data": "node scripts/build-data.mjs ../railwatch-data/licsar ../railwatch-data/osm/rail.json"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tey-33/railwatch.git"
+  },
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/tey-33/railwatch/issues"
+  },
+  "homepage": "https://github.com/tey-33/railwatch#readme",
+  "devDependencies": {
+    "geotiff": "^2.1.3",
+    "pngjs": "^7.0.0"
+  },
+  "private": true
+}

@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RailWatch: earthquake ground deformation along railway corridors</title>
-<meta name="description" content="RailWatch is a CASSINI hackathon prototype that uses Sentinel-1 radar interferometry to show where ground beside a railway moved differently during an earthquake than it usually does.">
+<meta name="description" content="RailWatch uses Copernicus Sentinel-1 radar interferometry to show where ground beside a railway moved differently during an earthquake than it usually does. Explore the 2021 Thessaly sequence along the Larissa railways.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -20,59 +21,87 @@
     RailWatch
   </a>
   <nav aria-label="Sections">
+    <a href="#explorer">Explore the line</a>
     <a href="#method">Method</a>
-    <a href="#larissa">Larissa</a>
+    <a href="#results">Results</a>
     <a href="#limits">Limits</a>
-    <a href="#next">Next</a>
   </nav>
 </header>
 
 <main id="main">
 
-<section class="hero">
-  <div class="hero-copy">
-    <h1>Where did the ground under the track move differently?</h1>
-    <p class="lede">RailWatch reads Sentinel-1 radar interferograms along a railway and compares neighbouring stretches of line. When two points 500&nbsp;m apart moved apart more during an earthquake than they ever did in quiet weeks, that stretch is worth an engineer’s second look.</p>
-    <p class="status">Research prototype for the CASSINI hackathon. It helps decide where to look. It does not score damage or certify a line as safe.</p>
+<section class="hero" aria-labelledby="hero-title">
+  <div id="map" class="map" role="region" aria-label="Map of Thessaly with Sentinel-1 interferogram layers and railways"></div>
+
+  <div class="hero-card">
+    <p class="kicker">Thessaly, Greece, March 2021</p>
+    <h1 id="hero-title">Where did the ground under the track move differently?</h1>
+    <p class="lede">These bands are a real Copernicus Sentinel-1 interferogram. Each full colour cycle is 2.8&nbsp;cm of ground motion toward or away from the satellite, recorded across the magnitude 6.3 earthquake near Tyrnavos. RailWatch reads that motion along the railway and asks which stretches moved apart more than they did in quiet weeks.</p>
+    <p class="status">Research prototype for the CASSINI hackathon. It points engineers to places worth a closer look. It does not score damage or certify a line as safe.</p>
+    <a class="cta" href="#explorer">Explore the railway profile</a>
   </div>
 
-  <figure class="track-fig">
-    <div class="track-wrap">
-      <svg id="track" viewBox="0 0 1000 260" role="img" aria-labelledby="track-title track-desc">
-        <title id="track-title">Schematic of the 500 metre differential comparison</title>
-        <desc id="track-desc">A railway line sampled every 100 metres over interferogram fringes. Two endpoints, A and B, sit 500 metres apart. RailWatch subtracts their line-of-sight displacements.</desc>
-        <defs>
-          <clipPath id="fringe-clip"><rect x="0" y="0" width="1000" height="260" rx="6"/></clipPath>
-        </defs>
-        <g clip-path="url(#fringe-clip)" id="fringes" aria-hidden="true"></g>
-        <path id="rail-path" d="M-10 170 C 180 150, 300 110, 470 120 S 760 180, 1010 120" fill="none" class="rail-bed"/>
-        <path d="M-10 170 C 180 150, 300 110, 470 120 S 760 180, 1010 120" fill="none" class="rail-line"/>
-        <g id="ticks" aria-hidden="true"></g>
-        <g id="pair" aria-hidden="true">
-          <path id="span" class="span"/>
-          <g id="pa" class="end"><circle r="9"/><text y="-18">A</text></g>
-          <g id="pb" class="end"><circle r="9"/><text y="-18">B</text></g>
-        </g>
-      </svg>
-    </div>
-    <div class="track-control">
-      <label for="pos">Move the A–B pair along the line</label>
-      <input id="pos" type="range" min="0" max="74" value="30" step="1">
-      <output id="pos-out" for="pos">A at km 3.0, B at km 3.5</output>
-    </div>
-    <figcaption>Schematic, not measured data. The coloured bands stand for wrapped interferometric phase. Each tick is a 100&nbsp;m sample on the mapped railway. Every comparison subtracts the line-of-sight displacement at B from that at A, so a shift shared by the whole corridor cancels out.</figcaption>
-  </figure>
+  <div class="map-panel" aria-label="Map layers">
+    <fieldset>
+      <legend>Interval</legend>
+      <div class="seg" id="map-interval"></div>
+    </fieldset>
+    <fieldset>
+      <legend>Show</legend>
+      <div class="seg" id="map-view">
+        <button type="button" data-view="pha" aria-pressed="true">Fringes</button>
+        <button type="button" data-view="los" aria-pressed="false">Displacement</button>
+        <button type="button" data-view="coh" aria-pressed="false">Coherence</button>
+      </div>
+    </fieldset>
+    <div class="legend" id="map-legend"></div>
+    <label class="opacity">Layer opacity <input type="range" id="map-opacity" min="0" max="100" value="80"></label>
+  </div>
+</section>
+
+<section id="explorer" class="explorer" aria-labelledby="explorer-title">
+  <div class="explorer-head">
+    <h2 id="explorer-title">Walk the line, 100&nbsp;m at a time</h2>
+    <p>Every sample below is read from the Sentinel-1 products shown on the map. Pick a railway and an earthquake interval, then move along the chart to see what the radar recorded at each point and how it compares with the same stretch in February.</p>
+  </div>
+
+  <div class="explorer-controls">
+    <label class="select">Railway
+      <select id="ex-line"></select>
+    </label>
+    <fieldset>
+      <legend>Event interval</legend>
+      <div class="seg" id="ex-interval"></div>
+    </fieldset>
+  </div>
+
+  <p class="ex-note" id="ex-note"></p>
+
+  <dl class="tiles" id="ex-tiles"></dl>
+
+  <div class="ex-body">
+    <figure class="profile" id="profile">
+      <figcaption class="sr-only">Three panels along the railway, sharing distance in kilometres: line-of-sight displacement, 500 metre difference above quiet-period controls, and coherence drop below each point’s history.</figcaption>
+      <svg id="profile-svg" role="img" aria-labelledby="profile-desc"><desc id="profile-desc">Railway profile chart. Use the arrow keys to move along the line.</desc></svg>
+      <div class="tip" id="profile-tip" role="status" aria-live="polite"></div>
+    </figure>
+    <aside class="point" id="point" aria-live="polite">
+      <h3>Point details</h3>
+      <p class="fine">Hover or tap the chart, or focus it and use the arrow keys.</p>
+    </aside>
+  </div>
+  <p class="fine ex-source">Computed for this site from COMET LiCSAR products of Sentinel-1 track 102 (frame 102A_04971_141314) and current OpenStreetMap railways, using the RailWatch rules: 100&nbsp;m sampling, 500&nbsp;m comparisons, coherence of at least 0.30 at both endpoints, and three same-duration February controls. Line-of-sight values are centred on each route’s median. Results in the next sections come from the frozen research run and use a different, historical railway extract.</p>
 </section>
 
 <section id="indicators" class="band">
   <h2>Two indicators, kept separate</h2>
   <div class="pair-cols">
-    <article>
+    <article class="ind ind-disp">
       <h3>Differential displacement</h3>
       <p>The difference in line-of-sight motion between two points 500&nbsp;m apart over the earthquake interval, in centimetres. It is compared with up to three quiet-period differences of the same duration at exactly the same endpoints.</p>
       <p class="fine">Needs usable phase and coherence of at least 0.30 at both endpoints.</p>
     </article>
-    <article>
+    <article class="ind ind-coh">
       <h3>Coherence loss</h3>
       <p>How far radar coherence at one point fell below that point’s own history, on a 0–1 scale. A drop below every earlier value marks surface change, including places where a displacement estimate becomes unreliable.</p>
       <p class="fine">Says nothing about how far the ground moved or why.</p>
@@ -106,9 +135,9 @@
   </ol>
 </section>
 
-<section id="larissa" class="band">
-  <h2>Thessaly, March 2021: the Larissa line</h2>
-  <p class="intro">COMET LiCSAR ascending track 102 covers the March 2021 Thessaly earthquake sequence. The test line, taken from a January 2021 OpenStreetMap extract, runs 79.47&nbsp;km and comes within 24.75&nbsp;km of the first epicentre. It misses the strongest regional deformation, which makes it a sober first test.</p>
+<section id="results" class="band">
+  <h2>Research run: the Larissa line</h2>
+  <p class="intro">The frozen research run used the same Sentinel-1 frame and a January 2021 OpenStreetMap extract. Its test line runs 79.47&nbsp;km and comes within 24.75&nbsp;km of the first epicentre. It misses the strongest regional deformation, which makes it a sober first test.</p>
 
   <dl class="facts">
     <div><dt>Railway length</dt><dd>79.47 km</dd></div>
@@ -237,7 +266,7 @@
   <div class="split">
     <div>
       <p>After floodwater recedes, a damaged embankment may keep settling relative to the stretch next to it. The proposed test asks whether that differential motion persists over several post-drainage acquisitions and exceeds the place’s pre-flood variability.</p>
-      <p>Storm Daniel flooded Thessaly in September 2023. Copernicus mapped inundation around Larissa and Magnesia, and field studies document erosion beneath rails near Domokos. The existing Larissa geometry and sampling code are the starting point.</p>
+      <p>Storm Daniel flooded Thessaly in September 2023. Copernicus mapped inundation around Larissa and Magnesia, and field studies document erosion beneath rails near Domokos. The Larissa geometry and sampling code on this page are the starting point.</p>
     </div>
     <div class="note">
       <h3>Why floods are harder</h3>
@@ -247,28 +276,41 @@
   </div>
 </section>
 
-<section id="sources" class="band">
+<section id="sources">
   <h2>Data and sources</h2>
-  <ul class="sources">
-    <li><a href="https://comet.nerc.ac.uk/earthquakes/us7000df40.html">COMET LiCSAR event catalogue, Thessaly 2021</a></li>
-    <li><a href="https://comet.nerc.ac.uk/comet-lics-portal-product-details/">COMET LiCS product definitions</a></li>
-    <li><a href="https://land.copernicus.eu/en/faq/products/european-ground-motion-service/how-are-earthquakes-computed-in-egms">EGMS worked example for Larissa</a></li>
-    <li><a href="https://zenodo.org/records/11049257">Ridgecrest HyP3 input stack on Zenodo</a></li>
-    <li><a href="https://eo4society.esa.int/2026/05/18/sentinel%E2%80%911-insar-processing-with-openeo-in-cdse/">ESA Sentinel-1 InSAR processing with openEO in CDSE</a></li>
-    <li><a href="https://download.geofabrik.de/europe/greece-210101.osm.pbf">Greece OpenStreetMap extract, January 2021</a> (© OpenStreetMap contributors)</li>
-    <li><a href="https://www.sciencedirect.com/science/article/pii/S0013795224000917">Railway embankment settlement study with Sentinel-1</a></li>
-    <li><a href="https://civilprotection.gov.gr/sites/default/files/2024-01/EMSN184_Technical_Report_v01.pdf">Copernicus EMSN184 flood-mapping report</a></li>
-    <li><a href="https://doi.org/10.3390/geotechnics5010016">Thessaly engineering field study after Storm Daniel</a></li>
-  </ul>
-  <p class="fine">Contains modified Copernicus Sentinel data processed by COMET LiCSAR and ASF HyP3.</p>
+  <div class="data-cols">
+    <div>
+      <h3>Copernicus data on this page</h3>
+      <ul class="sources">
+        <li>Copernicus Sentinel-1 interferograms, ascending track 102, February–March 2021, processed by <a href="https://comet.nerc.ac.uk/comet-lics-portal/">COMET LiCSAR</a> (CC BY 4.0)</li>
+        <li>Copernicus Sentinel-2 cloudless 2020 basemap by <a href="https://s2maps.eu">EOX IT Services</a> (CC BY-NC-SA 4.0)</li>
+        <li><a href="https://land.copernicus.eu/en/faq/products/european-ground-motion-service/how-are-earthquakes-computed-in-egms">EGMS worked example for Larissa</a>, Copernicus Land Monitoring Service</li>
+        <li><a href="https://civilprotection.gov.gr/sites/default/files/2024-01/EMSN184_Technical_Report_v01.pdf">Copernicus EMS EMSN184 flood-mapping report</a></li>
+      </ul>
+    </div>
+    <div>
+      <h3>Other sources</h3>
+      <ul class="sources">
+        <li><a href="https://comet.nerc.ac.uk/earthquakes/us7000df40.html">COMET event page, Thessaly 2021</a> and <a href="https://earthquake.usgs.gov/earthquakes/eventpage/us7000df40">USGS epicentres</a></li>
+        <li><a href="https://comet.nerc.ac.uk/comet-lics-portal-product-details/">LiCSAR product definitions</a></li>
+        <li>Railways © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>; research run used the <a href="https://download.geofabrik.de/europe/greece-210101.osm.pbf">January 2021 Geofabrik extract</a></li>
+        <li><a href="https://zenodo.org/records/11049257">Ridgecrest HyP3 input stack on Zenodo</a></li>
+        <li><a href="https://eo4society.esa.int/2026/05/18/sentinel%E2%80%911-insar-processing-with-openeo-in-cdse/">ESA Sentinel-1 InSAR processing with openEO in CDSE</a></li>
+        <li><a href="https://www.sciencedirect.com/science/article/pii/S0013795224000917">Railway embankment settlement study with Sentinel-1</a></li>
+        <li><a href="https://doi.org/10.3390/geotechnics5010016">Thessaly engineering field study after Storm Daniel</a></li>
+      </ul>
+    </div>
+  </div>
+  <p class="fine">LiCSAR contains modified Copernicus Sentinel data 2021 analysed by the Centre for the Observation and Modelling of Earthquakes, Volcanoes and Tectonics (COMET). The script that builds the map layers and profiles is in the <a href="https://github.com/tey-33/railwatch/tree/main/scripts">project repository</a>.</p>
 </section>
 
 </main>
 
 <footer class="foot">
-  <p>RailWatch is a CASSINI hackathon research prototype. Research handoff dated 27 November 2026.</p>
+  <p>RailWatch is a CASSINI hackathon research prototype built on Copernicus data. Research handoff dated 27 November 2026.</p>
 </footer>
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script src="main.js" defer></script>
 </body>
 </html>
