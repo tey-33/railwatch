@@ -475,6 +475,45 @@ Object.assign(STRINGS.uk, {
   "cases.open": "Відкрити в моніторі"
 });
 
+Object.assign(STRINGS.en, {
+  "nav.vision": "Vision",
+  "vision.title": "Vision",
+  "vision.who.t": "For railway operators and civil protection",
+  "vision.who.p": "Infrastructure managers, inspection crews and emergency services get a short list of railway stretches where the ground moved, with the evidence behind each one, instead of driving the whole network.",
+  "vision.when.t": "Every six days, and right after a disaster",
+  "vision.when.p": "Sentinel-1 passes over every railway on Earth every 6 to 12 days, through cloud and at night. After an earthquake, a flood or a landslide, the first pass shows which stretches to check first; between events it watches slow settlement.",
+  "vision.why.t": "Built on the EU Space Programme",
+  "vision.why.p": "Copernicus Sentinel-1 radar, processed on the Copernicus Data Space Ecosystem with ESA's openEO services, and Copernicus Sentinel-2 imagery. Free, open data that any country can use, with no field equipment needed to start.",
+  "vision.road.t": "Next steps",
+  "vision.road.1.t": "Validate the rule. ",
+  "vision.road.1.p": "Test the 1 cm, three-in-a-row rule on corridors with independently inspected damage: Şekeroba 2023 and the Storm Daniel floods along Larissa–Volos.",
+  "vision.road.2.t": "Second viewing direction. ",
+  "vision.road.2.p": "Add the descending Sentinel-1 track and the European Ground Motion Service to separate vertical and horizontal motion.",
+  "vision.road.3.t": "Alerts. ",
+  "vision.road.3.p": "Notify an operator by email when a monitored line gets a new stretch proposed for inspection, and after any M 5.5+ earthquake near a line.",
+  "vision.road.4.t": "Field feedback. ",
+  "vision.road.4.p": "Let crews record what they found at each proposed stretch, with Galileo positions, so every inspection improves the threshold."
+});
+Object.assign(STRINGS.uk, {
+  "nav.vision": "Бачення",
+  "vision.title": "Бачення",
+  "vision.who.t": "Для операторів залізниць і цивільного захисту",
+  "vision.who.p": "Власники інфраструктури, бригади огляду й рятувальні служби отримують короткий список ділянок колії, де зрушила земля, з доказами для кожної, замість того щоб об'їжджати всю мережу.",
+  "vision.when.t": "Кожні шість днів і одразу після лиха",
+  "vision.when.p": "Sentinel-1 пролітає над кожною залізницею Землі раз на 6–12 днів, крізь хмари й уночі. Після землетрусу, повені чи зсуву перший же проліт показує, які ділянки перевірити насамперед; між подіями сервіс стежить за повільним просіданням.",
+  "vision.why.t": "На основі Космічної програми ЄС",
+  "vision.why.p": "Радар Copernicus Sentinel-1, оброблений на Copernicus Data Space Ecosystem сервісами ESA openEO, і знімки Copernicus Sentinel-2. Безкоштовні відкриті дані, якими може користуватися будь-яка країна, і жодного обладнання на місці для старту.",
+  "vision.road.t": "Наступні кроки",
+  "vision.road.1.t": "Перевірити правило. ",
+  "vision.road.1.p": "Випробувати правило «1 см, три поспіль» на ділянках з незалежно задокументованими пошкодженнями: Şekeroba 2023 і повені шторму «Даніель» на лінії Лариса–Волос.",
+  "vision.road.2.t": "Другий напрям огляду. ",
+  "vision.road.2.p": "Додати низхідну орбіту Sentinel-1 і Європейську службу моніторингу руху ґрунту (EGMS), щоб розділити вертикальний і горизонтальний рух.",
+  "vision.road.3.t": "Сповіщення. ",
+  "vision.road.3.p": "Надсилати оператору лист, коли на лінії з'являється нова ділянка для огляду, а також після кожного землетрусу M 5.5+ поблизу лінії.",
+  "vision.road.4.t": "Зворотний зв'язок з поля. ",
+  "vision.road.4.p": "Дати бригадам записувати, що вони знайшли на кожній запропонованій ділянці, з координатами Galileo, щоб кожен огляд уточнював поріг."
+});
+
 const MONTHS = {
   en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
   uk: ["січ", "лют", "бер", "квіт", "трав", "черв", "лип", "серп", "вер", "жовт", "лист", "груд"]

@@ -313,3 +313,14 @@ main > .intro { padding-bottom: 1.2rem; }
 .btn.ghost:hover { background: var(--sunk); filter: none; }
 .tiles-dark { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.6); }
 .site-list { align-content: start; }
+
+/* Vision */
+.vision-grid { display: grid; gap: 1rem; margin-bottom: 2rem; }
+@media (min-width: 900px) { .vision-grid { grid-template-columns: repeat(3, 1fr); } }
+.vision-grid article { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.2rem; }
+.vision-grid p { color: var(--muted); font-size: 0.93rem; margin: 0; }
+.road-title { font-size: 1.2rem; margin-bottom: 0.8rem; }
+.road { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; counter-reset: road; }
+.road li { counter-increment: road; position: relative; padding: 0.8rem 1rem 0.8rem 3.2rem; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; color: var(--muted); }
+.road li::before { content: counter(road); position: absolute; left: 1rem; top: 0.8rem; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-weight: 700; font-size: 0.85rem; }
+.road strong { color: var(--ink); }
