@@ -2162,5 +2162,11 @@
   "lat": 50.322,
   "lon": 30.305,
   "line": "Kyiv�Fastiv"
+ },
+ "notes": {
+  "failedBursts": [
+   "341815_IW3",
+   "341816_IW3"
+  ]
  }
 }

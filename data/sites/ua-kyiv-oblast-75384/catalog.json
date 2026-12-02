@@ -35,6 +35,13 @@
     "341817_IW3"
    ],
    "processed": "2026-11-28T11:39:32+00:00"
+  },
+  {
+   "id": "20261125_20261201",
+   "bursts": [
+    "341817_IW3"
+   ],
+   "processed": "2026-12-02T03:22:15+00:00"
   }
  ],
  "summaries": {
@@ -118,7 +125,29 @@
      "20261113_20261119"
     ]
    }
+  },
+  "20261125_20261201": {
+   "main": {
+    "samples": 599,
+    "usable": 195,
+    "comparisons": 594,
+    "withControls": 184,
+    "threeControls": 184,
+    "exceededAllThree": 50,
+    "cohBelowAll": 83,
+    "cohBelowAllNoLos": 9,
+    "maxExcess": 0.4,
+    "maxDiff": 0.58,
+    "flagged": 0,
+    "belowThreshold": 52,
+    "segments": 0,
+    "controls": [
+     "20261107_20261113",
+     "20261113_20261119",
+     "20261119_20261125"
+    ]
+   }
   }
  },
- "updated": "2026-11-28T11:39:32+00:00"
+ "updated": "2026-12-02T03:22:15+00:00"
 }
