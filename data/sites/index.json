@@ -1,9 +1,9 @@
 {
- "updated": "2026-12-01T06:10:58.203Z",
+ "updated": "2026-12-02T02:41:18.498Z",
  "credits": {
   "month": "2026-12",
   "spent": 0,
-  "reserved": 0
+  "reserved": 50
  },
  "sites": [
   {
@@ -29,7 +29,7 @@
    "latest": "20261119_20261125",
    "flagged": 0,
    "controls": 3,
-   "status": "ready",
+   "status": "processing",
    "archive": false,
    "featured": false,
    "created": "2026-11-28T11:28:29+00:00"
@@ -97,7 +97,7 @@
    "latest": "20261119_20261125",
    "flagged": 0,
    "controls": 3,
-   "status": "ready",
+   "status": "processing",
    "archive": false,
    "featured": false,
    "created": "2026-11-28T10:58:04+00:00"
