@@ -1,9 +1,9 @@
 {
- "updated": "2026-12-07T12:32:27.205Z",
+ "updated": "2026-12-07T22:55:46.773Z",
  "credits": {
   "month": "2026-12",
   "spent": 380,
-  "reserved": 0
+  "reserved": 30
  },
  "sites": [
   {
@@ -97,7 +97,7 @@
    "latest": "20261125_20261201",
    "flagged": 0,
    "controls": 3,
-   "status": "ready",
+   "status": "processing",
    "archive": false,
    "featured": false,
    "created": "2026-11-28T10:58:04+00:00"
