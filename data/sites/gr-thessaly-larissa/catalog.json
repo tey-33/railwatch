@@ -178,6 +178,13 @@
     "217176_IW1"
    ],
    "processed": "2026-12-09T19:32:34+00:00"
+  },
+  {
+   "id": "20261209_20261215",
+   "bursts": [
+    "217176_IW1"
+   ],
+   "processed": "2026-12-16T23:30:28+00:00"
   }
  ],
  "summaries": {
@@ -1275,7 +1282,69 @@
      "20261127_20261203"
     ]
    }
+  },
+  "20261209_20261215": {
+   "e85": {
+    "samples": 1418,
+    "usable": 230,
+    "comparisons": 1413,
+    "withControls": 225,
+    "threeControls": 17,
+    "exceededAllThree": 0,
+    "cohBelowAll": 2,
+    "cohBelowAllNoLos": 1,
+    "maxExcess": 0,
+    "maxDiff": 0.37,
+    "flagged": 0,
+    "belowThreshold": 57,
+    "segments": 0,
+    "controls": [
+     "20261121_20261127",
+     "20261127_20261203",
+     "20261203_20261209"
+    ]
+   },
+   "e856": {
+    "samples": 759,
+    "usable": 0,
+    "comparisons": 754,
+    "withControls": 0,
+    "threeControls": 0,
+    "exceededAllThree": 0,
+    "cohBelowAll": 0,
+    "cohBelowAllNoLos": 0,
+    "maxExcess": null,
+    "maxDiff": null,
+    "flagged": 0,
+    "belowThreshold": 0,
+    "segments": 0,
+    "controls": [
+     "20261121_20261127",
+     "20261127_20261203",
+     "20261203_20261209"
+    ]
+   },
+   "e853": {
+    "samples": 518,
+    "usable": 0,
+    "comparisons": 513,
+    "withControls": 0,
+    "threeControls": 0,
+    "exceededAllThree": 0,
+    "cohBelowAll": 0,
+    "cohBelowAllNoLos": 0,
+    "maxExcess": null,
+    "maxDiff": null,
+    "flagged": 0,
+    "belowThreshold": 0,
+    "segments": 0,
+    "controls": [
+     "20261121_20261127",
+     "20261127_20261203",
+     "20261203_20261209"
+    ]
+   }
   }
  },
- "updated": "2026-12-16T23:03:22+00:00"
+ "updated": "2026-12-16T23:30:28+00:00"
 }
